@@ -3,10 +3,18 @@
   window.__oradoEngineInitialized = true;
 
   var BASE_TITLE = "ORADO Domino 101";
+  var STORAGE_KEY = "ORADO_DOMINO_101_AUTOSAVE_V1";
   var state = {
     audioCtx: null,
     soundUnlocked: false,
-    lastSeq: -1
+    lastSeq: -1,
+    latestState: null,
+    sigs: {
+      ref: "",
+      red: "",
+      blue: ""
+    },
+    sigTs: ""
   };
 
   function ensureAudio() {
@@ -134,7 +142,7 @@
   // Canvas Efek Petir & Partikel 60fps
   var canvas = document.createElement("canvas");
   canvas.id = "orado-fx-canvas";
-  canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9998;";
+  canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9997;";
   document.body.appendChild(canvas);
   var ctx2d = canvas.getContext("2d");
   var particles = [];
@@ -214,31 +222,258 @@
   }
   requestAnimationFrame(tickFx);
 
+  // ===========================================================================
+  // AUTO-SAVE LOCALSTORAGE & RECOVERY SAFETY DIALOG
+  // ===========================================================================
+  var initialSavedSnapshot = null;
+  try {
+    var rawSaved = localStorage.getItem(STORAGE_KEY);
+    if (rawSaved) initialSavedSnapshot = JSON.parse(rawSaved);
+  } catch (e) {}
+
+  function saveToLocalStorage(st) {
+    if (!st) return;
+    state.latestState = st;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    } catch (e) {}
+  }
+
+  function showRecoveryModalIfNeeded() {
+    var s = initialSavedSnapshot;
+    if (!s || s.match_over) return;
+    if ((s.score_a || 0) === 0 && (s.score_b || 0) === 0 && (s.sets_a || 0) === 0 && (s.sets_b || 0) === 0) return;
+
+    var old = document.getElementById("orado-recovery-modal");
+    if (old) old.remove();
+
+    var overlay = document.createElement("div");
+    overlay.id = "orado-recovery-modal";
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:10001;background:rgba(2,6,23,0.88);display:flex;align-items:center;justify-content:center;padding:14px;font-family:Arial,sans-serif;";
+
+    var card = document.createElement("div");
+    card.style.cssText =
+      "background:#0F172A;border:1.5px solid #F59E0B;border-radius:14px;padding:16px;width:100%;max-width:410px;color:#F8FAFC;box-shadow:0 20px 50px rgba(0,0,0,0.7);";
+
+    var modeHeader = s.ui_profile === "casual"
+      ? "☕ Mode Santai • Set " + (s.set_no || 1) + " — Ronde " + (s.round_no || 1)
+      : "🏆 " + (s.table_no || "MEJA 01") + " • Set " + (s.set_no || 1) + " — Ronde " + (s.round_no || 1);
+
+    card.innerHTML =
+      "<div style='font-size:15px;font-weight:800;color:#FDE047;margin-bottom:6px;'>⚠️ PERTANDINGAN BELUM SELESAI DITEMUKAN</div>" +
+      "<div style='background:#1E293B;border:1px solid #334155;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.55;'>" +
+      "<b>" + (s.event_name || "ORADO Domino 101") + "</b><br>" +
+      modeHeader + "<br>" +
+      "<span style='color:#F87171;font-weight:700;'>" + (s.team_a || "MERAH") + ": " + (s.score_a || 0) + " (Set " + (s.sets_a || 0) + ")</span> — " +
+      "<span style='color:#60A5FA;font-weight:700;'>" + (s.team_b || "BIRU") + ": " + (s.score_b || 0) + " (Set " + (s.sets_b || 0) + ")</span><br>" +
+      "<span style='color:#94A3B8;font-size:11px;'>Terakhir disimpan: " + (s.last_saved || "-") + "</span>" +
+      "</div>" +
+      "<div style='display:flex;gap:8px;margin-top:12px;'>" +
+      "  <button id='rec-discard' style='flex:1;background:#7F1D1D;color:#FCA5A5;border:none;border-radius:9px;padding:9px;font-weight:700;font-size:12px;cursor:pointer;'>BUANG & MULAI BARU</button>" +
+      "  <button id='rec-export' style='flex:1;background:#10B981;color:#052E16;border:none;border-radius:9px;padding:9px;font-weight:800;font-size:12px;cursor:pointer;'>CETAK / LIHAT DATA LAMA</button>" +
+      "</div>";
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    document.getElementById("rec-discard").onclick = function () {
+      initialSavedSnapshot = null;
+      overlay.remove();
+    };
+    document.getElementById("rec-export").onclick = function () {
+      exportPdfA4(s);
+      overlay.remove();
+    };
+  }
+
+  // ===========================================================================
+  // KANVAS GORES TANDA TANGAN LANGSUNG (SENTUH ANDROID/IOS & MOUSE DESKTOP)
+  // ===========================================================================
+  function openSignaturePadModal(meta) {
+    var old = document.getElementById("orado-sig-modal");
+    if (old) old.remove();
+
+    state.sigTs = meta.timestamp_wib || "";
+
+    var overlay = document.createElement("div");
+    overlay.id = "orado-sig-modal";
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,0.88);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Arial,sans-serif;";
+
+    var card = document.createElement("div");
+    card.style.cssText =
+      "background:#0F172A;border:1.5px solid #38BDF8;border-radius:14px;padding:14px;width:100%;max-width:760px;color:#F8FAFC;box-shadow:0 20px 50px rgba(0,0,0,0.65);";
+
+    card.innerHTML =
+      "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;'>" +
+      "<b style='font-size:14.5px;color:#FDE047;'>✍️ Gores Tanda Tangan Pengesahan (Sentuh Layar / Mouse)</b>" +
+      "<button id='sig-close-top' style='background:#334155;color:#fff;border:none;border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:700;'>✕</button>" +
+      "</div>" +
+      "<div style='font-size:11px;color:#94A3B8;margin-bottom:8px;'>🕒 Timestamp otomatis tercatat: <b style='color:#38BDF8;'>" + state.sigTs + "</b></div>" +
+      "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;'>" +
+      "  <div style='background:#1E293B;padding:8px;border-radius:10px;border:1px solid #475569;'>" +
+      "    <div style='display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;'><b>Wasit: " + (meta.ref_name || "WASIT") + "</b><button data-clr='ref' style='background:#7F1D1D;color:#FCA5A5;border:none;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;'>Hapus</button></div>" +
+      "    <canvas id='pad-ref' width='240' height='115' style='width:100%;height:115px;background:#FFFFFF;border-radius:8px;touch-action:none;cursor:crosshair;display:block;'></canvas>" +
+      "  </div>" +
+      "  <div style='background:#1E293B;padding:8px;border-radius:10px;border:1px solid #EF4444;'>" +
+      "    <div style='display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;'><b>Merah: " + (meta.red_name || "KAPTEN MERAH") + "</b><button data-clr='red' style='background:#7F1D1D;color:#FCA5A5;border:none;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;'>Hapus</button></div>" +
+      "    <canvas id='pad-red' width='240' height='115' style='width:100%;height:115px;background:#FFFFFF;border-radius:8px;touch-action:none;cursor:crosshair;display:block;'></canvas>" +
+      "  </div>" +
+      "  <div style='background:#1E293B;padding:8px;border-radius:10px;border:1px solid #3B82F6;'>" +
+      "    <div style='display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;'><b>Biru: " + (meta.blue_name || "KAPTEN BIRU") + "</b><button data-clr='blue' style='background:#7F1D1D;color:#FCA5A5;border:none;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;'>Hapus</button></div>" +
+      "    <canvas id='pad-blue' width='240' height='115' style='width:100%;height:115px;background:#FFFFFF;border-radius:8px;touch-action:none;cursor:crosshair;display:block;'></canvas>" +
+      "  </div>" +
+      "</div>" +
+      "<div style='display:flex;justify-content:flex-end;gap:8px;margin-top:12px;'>" +
+      "  <button id='sig-save-btn' style='background:#10B981;color:#052E16;border:none;border-radius:9px;padding:9px 18px;font-weight:800;font-size:13px;cursor:pointer;'>✓ Simpan Semua Goresan TTD</button>" +
+      "</div>";
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    var pads = {};
+    ["ref", "red", "blue"].forEach(function (key) {
+      var c = document.getElementById("pad-" + key);
+      var ctx = c.getContext("2d");
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#0F172A";
+      var drawing = false;
+      var hasStroke = false;
+
+      if (state.sigs[key]) {
+        var img = new Image();
+        img.onload = function () {
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          hasStroke = true;
+        };
+        img.src = state.sigs[key];
+      }
+
+      function getPos(ev) {
+        var rect = c.getBoundingClientRect();
+        var clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        var clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return {
+          x: (clientX - rect.left) * (c.width / rect.width),
+          y: (clientY - rect.top) * (c.height / rect.height)
+        };
+      }
+
+      function startDraw(ev) {
+        ev.preventDefault();
+        drawing = true;
+        hasStroke = true;
+        var p = getPos(ev);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      }
+
+      function moveDraw(ev) {
+        if (!drawing) return;
+        ev.preventDefault();
+        var p = getPos(ev);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+
+      function endDraw(ev) {
+        if (!drawing) return;
+        ev.preventDefault();
+        drawing = false;
+      }
+
+      c.addEventListener("pointerdown", startDraw);
+      c.addEventListener("pointermove", moveDraw);
+      window.addEventListener("pointerup", endDraw);
+      c.addEventListener("touchstart", startDraw, { passive: false });
+      c.addEventListener("touchmove", moveDraw, { passive: false });
+      c.addEventListener("touchend", endDraw);
+
+      pads[key] = {
+        clear: function () {
+          ctx.clearRect(0, 0, c.width, c.height);
+          hasStroke = false;
+          state.sigs[key] = "";
+        },
+        exportData: function () {
+          return hasStroke ? c.toDataURL("image/png") : "";
+        }
+      };
+    });
+
+    card.querySelectorAll("[data-clr]").forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute("data-clr");
+        if (pads[k]) pads[k].clear();
+      };
+    });
+
+    document.getElementById("sig-close-top").onclick = function () {
+      overlay.remove();
+    };
+    document.getElementById("sig-save-btn").onclick = function () {
+      state.sigs.ref = pads.ref.exportData();
+      state.sigs.red = pads.red.exportData();
+      state.sigs.blue = pads.blue.exportData();
+      playSfx("beep");
+      overlay.remove();
+    };
+  }
+
   function exportPdfA4(d) {
     var w = window.open("", "_blank");
     if (!w) return;
     var setsHtml = (d.set_summary || []).map(function (s) { return "<li>" + s + "</li>"; }).join("") || "<li>Belum ada set selesai</li>";
     var logsHtml = (d.logs || []).map(function (l) { return "<div>" + l + "</div>"; }).join("") || "<div>-</div>";
+
+    var sigRefImg = (d.sig_ref || state.sigs.ref)
+      ? "<img src='" + (d.sig_ref || state.sigs.ref) + "' style='height:54px;max-width:160px;object-fit:contain;display:block;margin:4px auto;'/>"
+      : "<div style='height:54px;'></div>";
+    var sigRedImg = (d.sig_red || state.sigs.red)
+      ? "<img src='" + (d.sig_red || state.sigs.red) + "' style='height:54px;max-width:160px;object-fit:contain;display:block;margin:4px auto;'/>"
+      : "<div style='height:54px;'></div>";
+    var sigBlueImg = (d.sig_blue || state.sigs.blue)
+      ? "<img src='" + (d.sig_blue || state.sigs.blue) + "' style='height:54px;max-width:160px;object-fit:contain;display:block;margin:4px auto;'/>"
+      : "<div style='height:54px;'></div>";
+
+    var tsRef = d.ref_ts || state.sigTs || "";
+    var tsRed = d.red_ts || state.sigTs || "";
+    var tsBlue = d.blue_ts || state.sigTs || "";
+
     w.document.write(
       "<!doctype html><html><head><meta charset='utf-8'><title>Berita Acara ORADO</title>" +
       "<style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:12px}" +
       "h2{margin:0 0 4px;text-align:center}p.sub{margin:0 0 12px;text-align:center;color:#444}" +
       "table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #333;padding:6px 8px;text-align:left}" +
-      ".signs{display:flex;justify-content:space-between;margin-top:26px;text-align:center}.signs div{width:31%}" +
-      ".logs{border:1px solid #999;padding:8px;font-family:monospace;font-size:10.5px;max-height:260px;overflow:hidden}</style></head><body>" +
+      ".signs{display:flex;justify-content:space-between;margin-top:18px;text-align:center}.signs div{width:31%;font-size:11px}" +
+      ".logs{border:1px solid #999;padding:8px;font-family:monospace;font-size:10.5px;max-height:210px;overflow:hidden}</style></head><body>" +
       "<h2>ORGANISASI DOMINO INDONESIA (ORADO)</h2><p class='sub'>BERITA ACARA HASIL PERTANDINGAN RESMI • " + (d.event_name || "") + "</p>" +
-      "<table><tr><th>Meja / Babak</th><td>" + d.table_no + " • " + d.stage_name + " (" + d.match_mode + " • " + d.format + ")</td><th>Waktu Cetak</th><td>" + d.timestamp + "</td></tr>" +
+      "<table><tr><th>Lokasi / Meja</th><td>" + (d.venue_name || "-") + " • " + d.table_no + " • " + d.stage_name + " (" + d.match_mode + " • " + d.format + ")</td><th>Waktu Cetak</th><td>" + d.timestamp + "</td></tr>" +
       "<tr><th>Tim Merah</th><td><b>" + d.team_a + "</b> (" + d.player_a1 + (d.match_mode === "2V2" ? " & " + d.player_a2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_a + "</b> | Poin " + d.score_a + "</td></tr>" +
       "<tr><th>Tim Biru</th><td><b>" + d.team_b + "</b> (" + d.player_b1 + (d.match_mode === "2V2" ? " & " + d.player_b2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_b + "</b> | Poin " + d.score_b + "</td></tr>" +
-      "<tr><th>Status Laga</th><td colspan='3'><b>" + d.status_label + "</b></td></tr></table>" +
+      "<tr><th>Status Laga</th><td colspan='3'><b>" + d.status_label + "</b></td></tr>" +
+      "<tr><th>Catatan Wasit</th><td colspan='3'>" + (d.ref_note || "-") + "</td></tr></table>" +
       "<b>Rekap Per Set:</b><ul>" + setsHtml + "</ul>" +
       "<b>Log Pertandingan:</b><div class='logs'>" + logsHtml + "</div>" +
-      "<div class='signs'><div>Wasit Utama<br><br><br><b>" + d.ref_name + "</b><br>[" + d.ref_dec + "]</div>" +
-      "<div>Kapten Merah<br><br><br><b>" + d.red_name + "</b><br>[" + d.red_dec + "]</div>" +
-      "<div>Kapten Biru<br><br><br><b>" + d.blue_name + "</b><br>[" + d.blue_dec + "]</div></div>" +
+      "<div class='signs'>" +
+      "<div>Wasit Utama (ID: " + (d.ref_id || "-") + ")" + sigRefImg + "<b>" + d.ref_name + "</b><br>[" + d.ref_dec + "]" + (tsRef ? "<br><small>" + tsRef + "</small>" : "") + "</div>" +
+      "<div>Kapten Merah" + sigRedImg + "<b>" + d.red_name + "</b><br>[" + d.red_dec + "]" + (tsRed ? "<br><small>" + tsRed + "</small>" : "") + "</div>" +
+      "<div>Kapten Biru" + sigBlueImg + "<b>" + d.blue_name + "</b><br>[" + d.blue_dec + "]" + (tsBlue ? "<br><small>" + tsBlue + "</small>" : "") + "</div>" +
+      "</div>" +
       "<script>window.onload=function(){window.print();};</script></body></html>"
     );
     w.document.close();
+  }
+
+  function downloadBlob(filename, content, mime) {
+    var blob = new Blob([content], { type: mime });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
   }
 
   window.oradoBridge = function (msg) {
@@ -254,19 +489,54 @@
     else if (cmd === "visual_fx") {
       var col = data.fx === "critical_embers" ? "#EF4444" : (data.fx === "apollo_pillar" ? "#C084FC" : "#FDE047");
       spawnParticles(data.side || "center", col, 42);
-    } else if (cmd === "fullscreen") {
-      try {
-        if (data.enabled && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-        else if (!data.enabled && document.exitFullscreen) document.exitFullscreen();
-      } catch (e) {}
+    } else if (cmd === "autosave_state") {
+      saveToLocalStorage(data.state);
+    } else if (cmd === "check_recovery") {
+      showRecoveryModalIfNeeded();
+    } else if (cmd === "open_sig_pad") {
+      openSignaturePadModal(data);
+    } else if (cmd === "clear_sigs") {
+      state.sigs = { ref: "", red: "", blue: "" };
+      state.sigTs = "";
     } else if (cmd === "export_pdf_a4") {
       exportPdfA4(data);
-    } else if (cmd === "export_txt") {
-      var blob = new Blob([data.text || ""], { type: "text/plain;charset=utf-8" });
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = data.filename || "BeritaAcara_ORADO.txt";
-      a.click();
+    } else if (cmd === "export_json") {
+      downloadBlob(data.filename || "Backup_ORADO.json", JSON.stringify(data.payload || {}, null, 2), "application/json;charset=utf-8");
+    } else if (cmd === "export_csv") {
+      var rows = [["Waktu", "Event", "Lokasi", "Meja", "Babak", "Tim Merah", "Set Merah", "Poin Merah", "Tim Biru", "Set Biru", "Poin Biru", "Status", "Wasit"]];
+      (data.archive || []).forEach(function (r) {
+        rows.push([
+          r.timestamp, r.event_name, r.venue_name, r.table_no, r.stage_name,
+          r.team_a, r.sets_a, r.score_a, r.team_b, r.sets_b, r.score_b,
+          r.status_label, r.ref_name
+        ]);
+      });
+      var csvText = rows.map(function (row) {
+        return row.map(function (cell) { return '"' + String(cell || "").replace(/"/g, '""') + '"'; }).join(",");
+      }).join("\n");
+      downloadBlob(data.filename || "Rekap_ORADO.csv", csvText, "text/csv;charset=utf-8");
+    } else if (cmd === "import_json_trigger") {
+      var inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = ".json,application/json";
+      inp.onchange = function (ev) {
+        var f = ev.target.files && ev.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result || "{}"));
+            if (parsed.current) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.current));
+              alert("Backup JSON berhasil dimuat! Muat ulang halaman (Refresh) untuk membuka data laga yang dipulihkan.");
+            }
+          } catch (err) {
+            alert("File JSON tidak valid.");
+          }
+        };
+        reader.readAsText(f);
+      };
+      inp.click();
     }
   };
 
