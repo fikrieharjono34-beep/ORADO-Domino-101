@@ -220,13 +220,12 @@ def main(page: ft.Page):
             state["logs"].pop()
 
     # =========================================================================
-    # JEMBATAN KE WEB ENGINE (VERSI B: TANPA page.update() DI DALAM send_bridge)
+    # JEMBATAN KE WEB ENGINE (TANPA page.update() & TANPA window/pyodide eval)
     # =========================================================================
     def send_bridge(cmd: str, data: dict | None = None):
         bridge_seq["n"] += 1
         payload_obj = {"cmd": cmd, "data": data or {}, "seq": bridge_seq["n"]}
         payload_json = json.dumps(payload_obj, separators=(",", ":"))
-        payload_lit = json.dumps(payload_json)
 
         if cmd in ("sfx", "voice"):
             print("[AUDIO PYTHON]", cmd, data or {})
@@ -236,24 +235,18 @@ def main(page: ft.Page):
         except Exception as err:
             print("[BRIDGE TITLE ERR]", err)
 
-        js_snippet = (
-            f"try {{"
-            f"  var msg = JSON.parse({payload_lit});"
-            f"  if (window.oradoBridge) window.oradoBridge(msg);"
-            f"}} catch (e) {{ console.error('[ORADO BRIDGE ERROR]', e); }}"
-        )
         fn = getattr(page, "run_javascript", None)
         if callable(fn):
             try:
+                js_snippet = (
+                    f"try {{"
+                    f"  var msg = JSON.parse({json.dumps(payload_json)});"
+                    f"  if (typeof window !== 'undefined' && window.oradoBridge) window.oradoBridge(msg);"
+                    f"}} catch (e) {{}}"
+                )
                 schedule_awaitable(fn(js_snippet))
             except Exception as err:
                 print("[RUN_JS ERR]", err)
-        try:
-            import js as _pyodide_js
-
-            _pyodide_js.eval(js_snippet)
-        except Exception as err:
-            print("[PYODIDE JS EVAL ERR]", err)
 
     def trigger_sfx(key: str):
         if state["sound_on"]:
