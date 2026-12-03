@@ -32,24 +32,39 @@ jobs:
       - name: Publish Flet Web
         run: |
           mkdir -p assets/icons
+          LOGO_SRC=""
           if [ -f icon.png ]; then
-            cp icon.png assets/icon.png
-            cp icon.png assets/splash.png
-            cp icon.png assets/favicon.png
-            cp icon.png assets/icons/icon-192.png
-            cp icon.png assets/icons/icon-512.png
-            cp icon.png assets/icons/icon-maskable-192.png
-            cp icon.png assets/icons/icon-maskable-512.png
+            LOGO_SRC="icon.png"
+          else
+            LOGO_SRC=$(find . -maxdepth 2 -iname "*.png" | head -n 1)
+          fi
+          if [ -n "$LOGO_SRC" ]; then
+            cp "$LOGO_SRC" assets/icon.png
+            cp "$LOGO_SRC" assets/splash.png
+            cp "$LOGO_SRC" assets/favicon.png
+            cp "$LOGO_SRC" assets/icons/icon-192.png
+            cp "$LOGO_SRC" assets/icons/icon-512.png
+            cp "$LOGO_SRC" assets/icons/Icon-192.png
+            cp "$LOGO_SRC" assets/icons/Icon-512.png
+            cp "$LOGO_SRC" assets/icons/icon-maskable-192.png
+            cp "$LOGO_SRC" assets/icons/icon-maskable-512.png
+            cp "$LOGO_SRC" assets/icons/Icon-maskable-192.png
+            cp "$LOGO_SRC" assets/icons/Icon-maskable-512.png
           fi
           flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101" --assets assets
           cp web/orado_fx.js dist/orado_fx.js
-          if [ -f icon.png ]; then
+          if [ -n "$LOGO_SRC" ]; then
             mkdir -p dist/icons
-            cp icon.png dist/favicon.png
-            cp icon.png dist/icons/icon-192.png
-            cp icon.png dist/icons/icon-512.png
-            cp icon.png dist/icons/icon-maskable-192.png
-            cp icon.png dist/icons/icon-maskable-512.png
+            cp "$LOGO_SRC" dist/favicon.png
+            cp "$LOGO_SRC" dist/splash.png
+            cp "$LOGO_SRC" dist/icons/icon-192.png
+            cp "$LOGO_SRC" dist/icons/icon-512.png
+            cp "$LOGO_SRC" dist/icons/Icon-192.png
+            cp "$LOGO_SRC" dist/icons/Icon-512.png
+            cp "$LOGO_SRC" dist/icons/icon-maskable-192.png
+            cp "$LOGO_SRC" dist/icons/icon-maskable-512.png
+            cp "$LOGO_SRC" dist/icons/Icon-maskable-192.png
+            cp "$LOGO_SRC" dist/icons/Icon-maskable-512.png
           fi
           python3 -c '
           p = "dist/index.html"
