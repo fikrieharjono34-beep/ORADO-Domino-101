@@ -2,6 +2,7 @@ import asyncio
 import datetime
 import inspect
 import json
+import time
 import flet as ft
 
 
@@ -63,8 +64,65 @@ async def _await_coro(coro):
         pass
 
 
+BULAN_ID = [
+    "",
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
+]
+
+
+def format_wib_full(dt: datetime.datetime | None = None) -> str:
+    d = dt or datetime.datetime.now()
+    return f"{d.day:02d} {BULAN_ID[d.month]} {d.year}, {d.hour:02d}:{d.minute:02d} WIB"
+
+
 # =============================================================================
-# APLIKASI UTAMA ORADO DOMINO 101
+# PASAL-PASAL PENTING REGULASI ORADO DOMINO 101
+# =============================================================================
+ORADO_PASAL_LIST = [
+    (
+        "Pasal 1 • Sistem Poin & Target Kemenangan Set (101)",
+        "Setiap set dimainkan hingga salah satu tim/pemain mencapai minimal 101 poin. Format pertandingan menggunakan sistem Best of 3 (BO3 - menang 2 set) atau Best of 5 (BO5 - menang 3 set).",
+    ),
+    (
+        "Pasal 2 • Penentuan Balak Pembuka & Urutan Set",
+        "Set 1 dimulai dari Balak 0-0 (atau sesuai ketentuan undian meja). Pada set-set berikutnya, balak pembuka bergeser otomatis secara berurutan (0-0 → 1-1 → 2-2 → 3-3 → 4-4 → 5-5 → 6-6).",
+    ),
+    (
+        "Pasal 3 • Kemenangan 2x Ujung & Bonus +50 Balak",
+        "Menutup permainan pada kedua ujung terbuka (2x Ujung) menggandakan total sisa batu lawan (x2). Menutup permainan dengan kartu balak sesuai ketentuan meja memberikan tambahan bonus +50 poin.",
+    ),
+    (
+        "Pasal 4 • Kemenangan Khusus: 7 Balak & Apollo",
+        "7 Balak (pemain memegang 7 kartu balak sekaligus) langsung mengunci kemenangan set (101 poin). Apollo (kemenangan mutlak khusus sesuai regulasi turnamen ORADO) langsung memenangkan 2 set sekaligus.",
+    ),
+    (
+        "Pasal 5 • Aturan Batu Beradu (Kiri & Kanan)",
+        "Jika permainan buntu (tidak ada pemain yang bisa jalan), seluruh sisa mata dihitung: (1) Pemanggil adu < Lawan → Pemanggil menang & mendapat total seluruh sisa mata; (2) Pemanggil adu > Lawan → Pemanggil kalah & Lawan mendapat 2x total seluruh sisa mata; (3) Seri → Poin masuk ke pihak Lawan.",
+    ),
+    (
+        "Pasal 6 • Pelanggaran, Pass Palsu & Sanksi Wasit",
+        "Pelanggaran ringan dikenakan peringatan wasit. Kesalahan teknis/pelanggaran urutan dikenakan penalti +11 poin atau +25 poin ke lawan. Pass Palsu (melewatkan giliran padahal memiliki kartu jalan) dikenakan penalti +50 poin ke lawan atau dinyatakan kalah set pada pelanggaran berat.",
+    ),
+    (
+        "Pasal 7 • Pengesahan Berita Acara & Keputusan Wasit",
+        "Keputusan wasit di meja bersifat mutlak. Setelah laga usai, Wasit Utama serta Kapten Tim Merah dan Tim Biru membubuhkan catatan resmi dan tanda tangan pengesahan berstempel waktu pada Berita Acara Digital.",
+    ),
+]
+
+
+# =============================================================================
+# APLIKASI UTAMA ORADO DOMINO 101 (MODE RESMI & MODE SANTAI)
 # =============================================================================
 def main(page: ft.Page):
     BASE_TITLE = "ORADO Domino 101"
@@ -74,56 +132,70 @@ def main(page: ft.Page):
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = "#060A12"
 
-    # =========================================================================
-    # STATE PERTANDINGAN ORADO DOMINO 101
-    # =========================================================================
-    state = {
-        "event_name": "KEJUARAAN DOMINO ORADO",
-        "table_no": "MEJA 01",
-        "stage_name": "PENYISIHAN",
-        "match_mode": "2V2",  # 2V2 atau 1V1
-        "format": "BO3",      # BO3 atau BO5
-        "set_no": 1,
-        "round_no": 1,
-        "balak_num": 0,       # 0..6 -> BALAK 0-0 s/d 6-6
-        "active_team": "A",   # Tim target input skor ("A" = Merah, "B" = Biru)
-        "turn_team": "A",     # Tim pemegang giliran jalan ("🀄 JALAN")
-        "team_a": "TIM MERAH",
-        "player_a1": "Pemain A1",
-        "player_a2": "Rekan A2",
-        "team_b": "TIM BIRU",
-        "player_b1": "Lawan Kiri",
-        "player_b2": "Lawan Kanan",
-        "score_a": 0,
-        "score_b": 0,
-        "sets_a": 0,
-        "sets_b": 0,
-        "x2_mode": False,
-        "balak50_mode": False,
-        "capsule_open": False,  # Kapsul input poin tertutup rapi secara default
-        "screen_locked": False,
-        "sound_on": True,
-        "daylight": False,
-        "fullscreen": False,
-        "timer_preset": 30,
-        "timer_sec": 30,
-        "timer_running": False,
-        "warned_10s": False,
-        "match_over": False,
-        "status_label": "PERTANDINGAN BERJALAN",
-        "ref_name": "WASIT UTAMA",
-        "ref_dec": "BELUM SAH",
-        "red_name": "KAPTEN MERAH",
-        "red_dec": "BELUM SAH",
-        "blue_name": "KAPTEN BIRU",
-        "blue_dec": "BELUM SAH",
-        "history": [],
-        "logs": [],
-        "set_summary": [],
-        "archive": [],
-    }
+    def default_state() -> dict:
+        return {
+            "ui_profile": "official",  # "official" (Resmi) atau "casual" (Santai)
+            "event_name": "KEJUARAAN DOMINO ORADO",
+            "venue_name": "GOR / ARENA UTAMA",
+            "table_no": "MEJA 01",
+            "stage_name": "PENYISIHAN",
+            "match_mode": "2V2",  # 2V2 atau 1V1 (tidak bentrok dengan ui_profile)
+            "format": "BO3",      # BO3 atau BO5
+            "set_no": 1,
+            "round_no": 1,
+            "balak_num": 0,       # 0..6 -> BALAK 0-0 s/d 6-6
+            "active_team": "A",   # "A" = Merah, "B" = Biru
+            "swap_sides": False,  # False: Merah Kiri | Biru Kanan, True: Biru Kiri | Merah Kanan
+            "team_a": "TIM MERAH",
+            "player_a1": "Pemain M1",
+            "player_a2": "Pemain M2",
+            "team_b": "TIM BIRU",
+            "player_b1": "Pemain B1",
+            "player_b2": "Pemain B2",
+            "score_a": 0,
+            "score_b": 0,
+            "sets_a": 0,
+            "sets_b": 0,
+            "casual_wins_a": 0,   # Rekap menang sesi nongkrong (terpisah dari archive resmi)
+            "casual_wins_b": 0,
+            "x2_mode": False,
+            "balak50_mode": False,
+            "capsule_open": False,
+            "sound_on": True,
+            "daylight": False,
+            "timer_preset": 30,
+            "timer_sec": 30,
+            "timer_running": False,
+            "warned_10s": False,
+            "match_over": False,
+            "status_label": "PERTANDINGAN BERJALAN",
+            "ref_name": "WASIT UTAMA",
+            "ref_id": "WST-001",
+            "ref_dec": "BELUM SAH",
+            "ref_ts": "",
+            "red_name": "KAPTEN MERAH",
+            "red_dec": "BELUM SAH",
+            "red_ts": "",
+            "blue_name": "KAPTEN BIRU",
+            "blue_dec": "BELUM SAH",
+            "blue_ts": "",
+            "ref_note": "Pertandingan berjalan tertib & sah sesuai regulasi ORADO.",
+            "sig_ref": "",
+            "sig_red": "",
+            "sig_blue": "",
+            "last_saved": "",
+            "history": [],
+            "logs": [],
+            "set_summary": [],
+            "archive": [],
+        }
 
+    state = default_state()
     bridge_seq = {"n": 0}
+    last_score_tap = {"ts": 0.0}
+
+    def is_casual() -> bool:
+        return state["ui_profile"] == "casual"
 
     def schedule_awaitable(res):
         if not inspect.isawaitable(res):
@@ -140,15 +212,15 @@ def main(page: ft.Page):
         return datetime.datetime.now().strftime("%H:%M:%S")
 
     def full_timestamp():
-        return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        return format_wib_full()
 
     def add_log(text: str):
-        state["logs"].insert(0, f"[{now_str()}] R{state['round_no']} • {text}")
-        if len(state["logs"]) > 80:
+        state["logs"].insert(0, f"[{now_str()}] S{state['set_no']}•R{state['round_no']} • {text}")
+        if len(state["logs"]) > 100:
             state["logs"].pop()
 
     # =========================================================================
-    # JEMBATAN KE WEB ENGINE (TANPA BUKA TAB BARU - VIA TITLE & JS)
+    # JEMBATAN KE WEB ENGINE (VIA TITLE & JS - TANPA TAB BARU)
     # =========================================================================
     def send_bridge(cmd: str, data: dict | None = None):
         bridge_seq["n"] += 1
@@ -156,15 +228,12 @@ def main(page: ft.Page):
         payload_json = json.dumps(payload_obj, separators=(",", ":"))
         payload_lit = json.dumps(payload_json)
 
-        # Jalur 1: Intersep document.title oleh MutationObserver di orado_fx.js
-        # (Tidak membuka tab baru sama sekali & tembus dari Web Worker Pyodide)
         try:
             page.title = f"ORADO_CMD::{payload_json}"
             page.update()
         except Exception:
             pass
 
-        # Jalur 2: run_javascript / Pyodide direct jika berada di main thread
         js_snippet = (
             f"try {{"
             f"  var msg = JSON.parse({payload_lit});"
@@ -198,6 +267,20 @@ def main(page: ft.Page):
     def trigger_lightning(side: str = "center"):
         send_bridge("thor_lightning", {"side": side})
 
+    def visual_side_for_team(team: str) -> str:
+        if not state["swap_sides"]:
+            return "left" if team == "A" else "right"
+        return "right" if team == "A" else "left"
+
+    # =========================================================================
+    # AUTO-SAVE LENGKAP KE LOCALSTORAGE + INDIKATOR STATUS TERSIMPAN
+    # =========================================================================
+    def persist_state():
+        ts = now_str()
+        state["last_saved"] = ts
+        save_copy = {k: v for k, v in state.items() if k != "history"}
+        send_bridge("autosave_state", {"state": save_copy})
+
     # =========================================================================
     # DIALOG, KONFIRMASI KRUSIAL & NOTIFIKASI
     # =========================================================================
@@ -221,19 +304,13 @@ def main(page: ft.Page):
         page.update()
 
     def show_snack(msg: str):
-        sb = ft.SnackBar(content=ft.Text(msg, weight=ft.FontWeight.BOLD), duration=2200)
+        sb = ft.SnackBar(content=ft.Text(msg, weight=ft.FontWeight.BOLD), duration=2400)
         if hasattr(page, "open"):
             page.open(sb)
         else:
             page.snack_bar = sb
             sb.open = True
             page.update()
-
-    def check_lock() -> bool:
-        if state["screen_locked"]:
-            show_snack("🔒 Layar terkunci! Ketuk ikon gembok di kanan atas untuk membuka.")
-            return True
-        return False
 
     def confirm_critical_action(
         title: str,
@@ -253,7 +330,7 @@ def main(page: ft.Page):
             bgcolor="#161B26",
             title=ft.Text(f"⚠️ {title}", size=16.5, weight=ft.FontWeight.BOLD, color="#FDE047"),
             content=ft.Container(
-                width=350,
+                width=355,
                 padding=10,
                 border_radius=10,
                 bgcolor="#0F172A",
@@ -268,12 +345,13 @@ def main(page: ft.Page):
         open_dlg(dlg)
 
     # =========================================================================
-    # ARSIP & LAPORAN PDF A4 RESMI
+    # ARSIP RESMI & LAPORAN PDF A4 (HANYA UNTUK MODE RESMI)
     # =========================================================================
     def build_report_payload() -> dict:
         return {
             "timestamp": full_timestamp(),
             "event_name": state["event_name"],
+            "venue_name": state["venue_name"],
             "table_no": state["table_no"],
             "stage_name": state["stage_name"],
             "match_mode": state["match_mode"],
@@ -290,37 +368,173 @@ def main(page: ft.Page):
             "score_b": state["score_b"],
             "status_label": state["status_label"],
             "ref_name": state["ref_name"],
+            "ref_id": state["ref_id"],
             "ref_dec": state["ref_dec"],
+            "ref_ts": state["ref_ts"],
             "red_name": state["red_name"],
             "red_dec": state["red_dec"],
+            "red_ts": state["red_ts"],
             "blue_name": state["blue_name"],
             "blue_dec": state["blue_dec"],
+            "blue_ts": state["blue_ts"],
+            "ref_note": state["ref_note"],
+            "sig_ref": state["sig_ref"],
+            "sig_red": state["sig_red"],
+            "sig_blue": state["sig_blue"],
             "set_summary": list(state["set_summary"]),
-            "logs": list(state["logs"][:45]),
+            "logs": list(state["logs"][:50]),
         }
 
     def archive_current_match(silent: bool = False):
+        if is_casual():
+            return
         rec = build_report_payload()
         state["archive"].insert(0, rec)
-        if len(state["archive"]) > 30:
+        if len(state["archive"]) > 50:
             state["archive"].pop()
-        send_bridge("save_archive", {"archive": state["archive"]})
+        persist_state()
         if not silent:
-            show_snack("Pertandingan tersimpan ke Arsip.")
+            show_snack("Pertandingan tersimpan ke Arsip Resmi & Auto-Save.")
 
     # =========================================================================
-    # LOGIKA PERTANDINGAN ORADO DOMINO 101
+    # SAKLAR PROFIL 🏆 RESMI | ☕ SANTAI + MODE SWITCH GUARD
     # =========================================================================
-    def save_snapshot():
+    def _reset_match_state_only():
+        old_archive = list(state["archive"])
+        keep_cfg = {
+            "ui_profile": state["ui_profile"],
+            "event_name": state["event_name"],
+            "venue_name": state["venue_name"],
+            "table_no": state["table_no"],
+            "stage_name": state["stage_name"],
+            "match_mode": state["match_mode"],
+            "format": state["format"],
+            "timer_preset": state["timer_preset"],
+            "sound_on": state["sound_on"],
+            "daylight": state["daylight"],
+            "swap_sides": state["swap_sides"],
+            "team_a": state["team_a"],
+            "player_a1": state["player_a1"],
+            "player_a2": state["player_a2"],
+            "team_b": state["team_b"],
+            "player_b1": state["player_b1"],
+            "player_b2": state["player_b2"],
+            "casual_wins_a": state["casual_wins_a"],
+            "casual_wins_b": state["casual_wins_b"],
+            "ref_name": state["ref_name"],
+            "ref_id": state["ref_id"],
+            "red_name": state["red_name"],
+            "blue_name": state["blue_name"],
+        }
+        state.clear()
+        state.update(default_state())
+        state.update(keep_cfg)
+        state["archive"] = old_archive
+        send_bridge("clear_sigs", {})
+
+    def request_switch_profile(target_profile: str):
+        if state["ui_profile"] == target_profile:
+            return
+
+        target_label = "☕ Mode Santai" if target_profile == "casual" else "🏆 Mode Resmi"
+        cur_label = "Mode Santai" if is_casual() else "Mode Resmi"
+
+        is_clean_start = (
+            state["score_a"] == 0
+            and state["score_b"] == 0
+            and state["sets_a"] == 0
+            and state["sets_b"] == 0
+            and not state["match_over"]
+        )
+
+        # 1) Boleh langsung pindah jika masih 0-0 & set 0-0
+        if is_clean_start:
+            state["ui_profile"] = target_profile
+            if target_profile == "casual":
+                state["timer_running"] = False
+            trigger_sfx("beep")
+            add_log(f"Profil beralih ke {target_label}")
+            persist_state()
+            refresh_ui()
+            show_snack(f"Beralih ke {target_label} (Target tetap 101).")
+            return
+
+        # 2) Jika laga sudah selesai (match_over = True), wajib konfirmasi sebelum mulai baru
+        if state["match_over"]:
+            trigger_sfx("beep")
+
+            def confirm_switch_after_finish(_):
+                close_dlg(dlg)
+                state["ui_profile"] = target_profile
+                _reset_match_state_only()
+                add_log(f"Memulai pertandingan baru di {target_label}")
+                persist_state()
+                refresh_ui()
+                show_snack(f"Pertandingan baru dimulai di {target_label}.")
+
+            dlg = ft.AlertDialog(
+                modal=True,
+                bgcolor="#161B26",
+                title=ft.Text(f"Pindah ke {target_label}?", size=16.5, weight=ft.FontWeight.BOLD, color="#FDE047"),
+                content=ft.Container(
+                    width=355,
+                    padding=10,
+                    border_radius=10,
+                    bgcolor="#0F172A",
+                    border=border_all(1, "#38BDF8"),
+                    content=ft.Text(
+                        f"Laga {cur_label} telah selesai ({state['team_a']} {state['sets_a']} - {state['sets_b']} {state['team_b']}).\n\n"
+                        f"Mulai pertandingan baru dari 0–0 di {target_label}?",
+                        size=13,
+                        color="#E2E8F0",
+                    ),
+                ),
+                actions=[
+                    make_pill("BATAL", lambda _: close_dlg(dlg), bgcolor="#1E293B", color="#CBD5E1", width=95, height=38)[0],
+                    make_pill("MULAI BARU", confirm_switch_after_finish, bgcolor="#10B981", color="#052E16", width=130, height=38)[0],
+                ],
+            )
+            open_dlg(dlg)
+            return
+
+        # 3) Mode Switch Guard: Kunci pergantian mode ketika pertandingan sedang berjalan!
+        trigger_sfx("sfx_whistle")
+        show_snack("🔒 Mode terkunci saat laga berjalan! Selesaikan laga atau Reset dulu.")
+
+    def reset_casual_session(e=None):
+        def do_reset_casual():
+            state["casual_wins_a"] = 0
+            state["casual_wins_b"] = 0
+            trigger_sfx("beep")
+            add_log("Rekap menang sesi nongkrong di-reset ke 0-0")
+            persist_state()
+            refresh_ui()
+            show_snack("Rekap kemenangan sesi nongkrong di-reset.")
+
+        confirm_critical_action(
+            title="Reset Sesi Nongkrong",
+            description="Kembalikan hitungan menang sesi nongkrong ke 0 - 0? (Skor set yang sedang berjalan tidak akan berubah).",
+            confirm_label="Ya, Reset Sesi",
+            on_confirm=do_reset_casual,
+            accent_color="#D97706",
+        )
+
+    # =========================================================================
+    # LOGIKA PERTANDINGAN ORADO DOMINO 101 (100% SAMA RESMI & SANTAI)
+    # =========================================================================
+    def save_snapshot(action_desc: str = "Aksi sebelumnya"):
         state["history"].append(
             {
+                "desc": action_desc,
                 "score_a": state["score_a"],
                 "score_b": state["score_b"],
                 "sets_a": state["sets_a"],
                 "sets_b": state["sets_b"],
+                "casual_wins_a": state["casual_wins_a"],
+                "casual_wins_b": state["casual_wins_b"],
                 "set_no": state["set_no"],
                 "round_no": state["round_no"],
-                "turn_team": state["turn_team"],
+                "balak_num": state["balak_num"],
                 "x2_mode": state["x2_mode"],
                 "balak50_mode": state["balak50_mode"],
                 "match_over": state["match_over"],
@@ -334,39 +548,67 @@ def main(page: ft.Page):
     def target_sets() -> int:
         return 3 if state["format"] == "BO5" else 2
 
+    def record_match_completion(winner: str | None, reason: str):
+        state["match_over"] = True
+        state["timer_running"] = False
+
+        if winner == "A":
+            win_team = state["team_a"]
+            side = visual_side_for_team("A")
+            state["status_label"] = f"JUARA: {win_team} ({reason})"
+            if is_casual():
+                state["casual_wins_a"] += 1
+            else:
+                archive_current_match(silent=True)
+        elif winner == "B":
+            win_team = state["team_b"]
+            side = visual_side_for_team("B")
+            state["status_label"] = f"JUARA: {win_team} ({reason})"
+            if is_casual():
+                state["casual_wins_b"] += 1
+            else:
+                archive_current_match(silent=True)
+        else:
+            side = "center"
+            state["status_label"] = f"LAGA SELESAI SERI ({reason})"
+            if not is_casual():
+                archive_current_match(silent=True)
+
+        trigger_sfx("sfx_big_score")
+        trigger_voice("menang_laga")
+        trigger_fx("confetti_grand", side)
+        trigger_lightning(side)
+        show_winner_summary_dialog()
+
     def finish_set(winner: str, reason: str, force_match_win: bool = False):
         win_team = state["team_a"] if winner == "A" else state["team_b"]
-        side = "left" if winner == "A" else "right"
+        side = visual_side_for_team(winner)
         if winner == "A":
             state["sets_a"] += 1
         else:
             state["sets_b"] += 1
 
         state["set_summary"].append(
-            f"Set {state['set_no']}: {state['team_a']} ({state['score_a']}) vs {state['team_b']} ({state['score_b']}) — {win_team} [{reason}]"
+            f"Set {state['set_no']} (Balak {state['balak_num']}-{state['balak_num']}): {state['team_a']} ({state['score_a']}) vs {state['team_b']} ({state['score_b']}) — {win_team} [{reason}]"
         )
         add_log(f"SET {state['set_no']} DIMENANGKAN {win_team} ({reason})")
 
         if force_match_win or state["sets_a"] >= target_sets() or state["sets_b"] >= target_sets():
-            state["match_over"] = True
-            state["timer_running"] = False
-            state["status_label"] = f"JUARA: {win_team} ({reason})"
-            trigger_sfx("sfx_big_score")
-            trigger_voice("menang_laga")
-            trigger_fx("confetti_grand", side)
-            trigger_lightning(side)
-            archive_current_match(silent=True)
+            record_match_completion(winner, reason)
         else:
-            state["status_label"] = f"SET {state['set_no']} MILIK {win_team} • LANJUT SET {state['set_no'] + 1}"
+            next_balak = (state["balak_num"] + 1) % 7
+            state["balak_num"] = next_balak
             state["set_no"] += 1
             state["round_no"] = 1
-            state["turn_team"] = winner
+            state["active_team"] = winner
             state["score_a"] = 0
             state["score_b"] = 0
             state["x2_mode"] = False
             state["balak50_mode"] = False
+            state["status_label"] = f"SET {state['set_no']} • PEMBUKA BALAK {next_balak}-{next_balak}"
+            add_log(f"LANJUT SET {state['set_no']} • Pembuka otomatis bergeser ke Balak {next_balak}-{next_balak}")
             trigger_sfx("sfx_score_pop")
-            trigger_voice("menang_set")
+            trigger_voice(f"balak_{next_balak}")
             trigger_fx("confetti_set", side)
 
     def apply_points(
@@ -378,15 +620,18 @@ def main(page: ft.Page):
         advance_round: bool = True,
         auto_close_capsule: bool = True,
     ):
-        if check_lock():
+        now_t = time.monotonic()
+        if (now_t - last_score_tap["ts"]) < 0.14:
             return
+        last_score_tap["ts"] = now_t
+
         if state["match_over"]:
-            show_snack("Laga selesai. Ketuk Reset Laga untuk mulai baru.")
+            show_snack("Laga selesai. Ketuk '+ Laga Baru' untuk mulai pertandingan berikutnya.")
             return
 
-        save_snapshot()
-        side = "left" if team == "A" else "right"
         team_name = state["team_a"] if team == "A" else state["team_b"]
+        save_snapshot(f"{team_name} +{base_pts} ({label})")
+        side = visual_side_for_team(team)
         pts = int(base_pts)
         notes = []
 
@@ -411,7 +656,6 @@ def main(page: ft.Page):
         add_log(f"{team_name} +{pts} ({label}{suffix}) -> {new_score}")
         if advance_round:
             state["round_no"] += 1
-            state["turn_team"] = team
 
         if auto_close_capsule:
             state["capsule_open"] = False
@@ -431,14 +675,124 @@ def main(page: ft.Page):
                 trigger_voice("kritis")
                 trigger_fx("critical_embers", side)
 
+        persist_state()
         refresh_ui()
+
+    # =========================================================================
+    # RINGKASAN PEMENANG & MULAI PERTANDINGAN BARU (+ OPSI ARSIP DI MODE RESMI)
+    # =========================================================================
+    def show_winner_summary_dialog():
+        if state["sets_a"] > state["sets_b"]:
+            win_name = state["team_a"]
+            win_col = "#F87171"
+        elif state["sets_b"] > state["sets_a"]:
+            win_name = state["team_b"]
+            win_col = "#60A5FA"
+        else:
+            win_name = "SERI"
+            win_col = "#FDE047"
+
+        sets_detail = "\n".join(state["set_summary"]) if state["set_summary"] else "-"
+        casual_line = (
+            f"\n☕ Rekap Sesi Nongkrong: {state['team_a']} ({state['casual_wins_a']}) — ({state['casual_wins_b']}) {state['team_b']}"
+            if is_casual()
+            else ""
+        )
+
+        dlg_actions = [
+            make_pill("Tutup", lambda _: close_dlg(dlg), width=75, height=36)[0],
+            make_pill("+ Laga Baru", lambda _: (close_dlg(dlg), open_new_match_dialog()), bgcolor="#0284C7", color="#FFFFFF", width=115, height=36)[0],
+        ]
+        if not is_casual():
+            dlg_actions.append(
+                make_pill("📋 Berita Acara", lambda _: (close_dlg(dlg), open_berita_acara_dialog()), bgcolor="#10B981", color="#06281E", width=128, height=36)[0]
+            )
+
+        dlg = ft.AlertDialog(
+            modal=True,
+            bgcolor="#161B26",
+            title=ft.Text("🏆 PERTANDINGAN SELESAI", size=17, weight=ft.FontWeight.W_900, color="#FDE047"),
+            content=ft.Container(
+                width=360,
+                padding=12,
+                border_radius=12,
+                bgcolor="#0F172A",
+                border=border_all(1.5, "#F59E0B"),
+                content=ft.Column(
+                    tight=True,
+                    spacing=6,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Text("PEMENANG LAGA", size=11.5, color="#94A3B8", weight=ft.FontWeight.BOLD),
+                        ft.Text(win_name, size=22, weight=ft.FontWeight.W_900, color=win_col),
+                        ft.Text(f"SKOR SET: {state['sets_a']} — {state['sets_b']}", size=16, weight=ft.FontWeight.BOLD, color="#FFFFFF"),
+                        ft.Divider(height=6, color="#334155"),
+                        ft.Text(sets_detail + casual_line, size=11.5, color="#E2E8F0", text_align=ft.TextAlign.CENTER),
+                    ],
+                ),
+            ),
+            actions=dlg_actions,
+        )
+        open_dlg(dlg)
+
+    def _start_fresh_match(archive_first: bool):
+        if archive_first and not is_casual():
+            archive_current_match(silent=True)
+        _reset_match_state_only()
+        add_log(f"PERTANDINGAN BARU DIMULAI ({'Mode Santai' if is_casual() else 'Mode Resmi'} • Balak 0-0)")
+        persist_state()
+        refresh_ui()
+        show_snack("Pertandingan baru siap dimulai!" + (" (Laga lama diarsipkan)" if (archive_first and not is_casual()) else ""))
+
+    def open_new_match_dialog(e=None):
+        trigger_sfx("beep")
+        if is_casual():
+            confirm_critical_action(
+                title="Mulai Laga Nongkrong Baru",
+                description=(
+                    f"Laga saat ini: {state['team_a']} [{state['sets_a']}] ({state['score_a']}) vs {state['team_b']} [{state['sets_b']}] ({state['score_b']}).\n\n"
+                    f"Mulai pertandingan baru dari 0–0? (Rekap menang sesi {state['casual_wins_a']} - {state['casual_wins_b']} tetap tersimpan)."
+                ),
+                confirm_label="Ya, Mulai Baru",
+                on_confirm=lambda: _start_fresh_match(False),
+                accent_color="#0D9488",
+            )
+            return
+
+        dlg = ft.AlertDialog(
+            modal=True,
+            bgcolor="#161B26",
+            title=ft.Text("🧹 Mulai Pertandingan Baru", size=16.5, weight=ft.FontWeight.BOLD, color="#38BDF8"),
+            content=ft.Column(
+                tight=True,
+                spacing=8,
+                width=360,
+                controls=[
+                    ft.Text(
+                        f"Laga saat ini: {state['team_a']} [{state['sets_a']}] ({state['score_a']}) vs {state['team_b']} [{state['sets_b']}] ({state['score_b']}).",
+                        size=12.5,
+                        color="#E2E8F0",
+                    ),
+                    ft.Text(
+                        "Simpan pertandingan sebelumnya ke arsip resmi sebelum memulai pertandingan baru?",
+                        size=12,
+                        color="#FDE047",
+                        weight=ft.FontWeight.BOLD,
+                    ),
+                ],
+            ),
+            actions=[
+                make_pill("Kembali", lambda _: close_dlg(dlg), width=82, height=36)[0],
+                make_pill("Tanpa Arsip", lambda _: (close_dlg(dlg), _start_fresh_match(False)), bgcolor="#7F1D1D", color="#FCA5A5", width=102, height=36)[0],
+                make_pill("Arsipkan & Mulai Baru", lambda _: (close_dlg(dlg), _start_fresh_match(True)), bgcolor="#10B981", color="#06281E", width=165, height=36)[0],
+            ],
+        )
+        open_dlg(dlg)
 
     # =========================================================================
     # 1. POPUP "⚔ Hitung Batu Beradu (Kiri & Kanan)"
     # =========================================================================
     def open_beradu_dialog(e=None):
-        if check_lock():
-            return
         if state["match_over"]:
             show_snack("Pertandingan sudah selesai.")
             return
@@ -583,11 +937,9 @@ def main(page: ft.Page):
         open_dlg(dlg)
 
     # =========================================================================
-    # 2. POPUP KALKULATOR, BALAK, KOREKSI, PELANGGARAN (DENGAN KONFIRMASI)
+    # 2. POPUP KALKULATOR, BALAK, KOREKSI, PELANGGARAN, & PASAL-PASAL ORADO
     # =========================================================================
     def open_kalkulator_dialog(e=None):
-        if check_lock():
-            return
         trigger_sfx("click")
         target_name = state["team_a"] if state["active_team"] == "A" else state["team_b"]
         calc_items = []
@@ -670,16 +1022,15 @@ def main(page: ft.Page):
         open_dlg(dlg)
 
     def open_balak_dialog(e=None):
-        if check_lock():
-            return
         trigger_sfx("click")
 
         def pilih_balak(val: int):
             state["balak_num"] = val
             close_dlg(dlg)
-            add_log(f"Pembuka Balak {val}-{val} diumumkan wasit")
+            add_log(f"Pembuka Balak {val}-{val} ditetapkan")
             trigger_sfx("beep")
             trigger_voice(f"balak_{val}")
+            persist_state()
             refresh_ui()
 
         dlg = ft.AlertDialog(
@@ -706,17 +1057,52 @@ def main(page: ft.Page):
         )
         open_dlg(dlg)
 
+    def open_pasal_dialog(e=None):
+        trigger_sfx("click")
+        pasal_cards = []
+        for judul, isi in ORADO_PASAL_LIST:
+            pasal_cards.append(
+                ft.Container(
+                    padding=10,
+                    border_radius=10,
+                    bgcolor="#0F172A",
+                    border=border_all(1, "#334155"),
+                    content=ft.Column(
+                        spacing=4,
+                        tight=True,
+                        controls=[
+                            ft.Text(judul, size=12.5, weight=ft.FontWeight.BOLD, color="#FDE047"),
+                            ft.Text(isi, size=11.5, color="#E2E8F0"),
+                        ],
+                    ),
+                )
+            )
+
+        dlg = ft.AlertDialog(
+            modal=True,
+            bgcolor="#161B26",
+            title=ft.Text("📖 Pasal-Pasal Penting Regulasi ORADO", size=16, weight=ft.FontWeight.BOLD, color="#38BDF8"),
+            content=ft.Column(
+                pasal_cards,
+                tight=True,
+                spacing=7,
+                width=390,
+                height=340,
+                scroll=ft.ScrollMode.AUTO,
+            ),
+            actions=[make_pill("Tutup", lambda _: close_dlg(dlg), bgcolor="#0284C7", color="#FFFFFF", width=95, height=36)[0]],
+        )
+        open_dlg(dlg)
+
     def open_koreksi_dialog(e=None):
-        if check_lock():
-            return
         trigger_sfx("click")
         sa_tf = ft.TextField(label=f"Skor {state['team_a']}", value=str(state["score_a"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True)
         sb_tf = ft.TextField(label=f"Skor {state['team_b']}", value=str(state["score_b"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True)
         seta_tf = ft.TextField(label=f"Set {state['team_a']}", value=str(state["sets_a"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True)
         setb_tf = ft.TextField(label=f"Set {state['team_b']}", value=str(state["sets_b"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True)
-        reason_tf = ft.TextField(label="Catatan Koreksi Wasit", value="Koreksi hitungan batu", dense=True)
+        reason_tf = ft.TextField(label="Catatan Koreksi", value="Koreksi hitungan batu", dense=True)
 
-        def apply_koreksi(_):
+        def ask_confirm_koreksi(_):
             try:
                 nsa = max(0, int(sa_tf.value or "0"))
                 nsb = max(0, int(sb_tf.value or "0"))
@@ -725,23 +1111,40 @@ def main(page: ft.Page):
             except ValueError:
                 show_snack("Angka koreksi tidak valid.")
                 return
-            save_snapshot()
-            state["score_a"] = nsa
-            state["score_b"] = nsb
-            state["sets_a"] = nseta
-            state["sets_b"] = nsetb
-            state["match_over"] = nseta >= target_sets() or nsetb >= target_sets()
-            state["capsule_open"] = False
-            add_log(f"KOREKSI WASIT ({reason_tf.value}): {state['team_a']} {nsa} (Set {nseta}) | {state['team_b']} {nsb} (Set {nsetb})")
+            rsn = (reason_tf.value or "Koreksi manual").strip()
             close_dlg(dlg)
-            trigger_sfx("beep")
-            refresh_ui()
-            show_snack("Koreksi skor berhasil disimpan.")
+
+            def commit_koreksi():
+                save_snapshot(f"Koreksi ({nsa}-{nsb})")
+                state["score_a"] = nsa
+                state["score_b"] = nsb
+                state["sets_a"] = nseta
+                state["sets_b"] = nsetb
+                state["match_over"] = nseta >= target_sets() or nsetb >= target_sets()
+                state["capsule_open"] = False
+                add_log(f"KOREKSI ({rsn}): {state['team_a']} {nsa} (Set {nseta}) | {state['team_b']} {nsb} (Set {nsetb})")
+                trigger_sfx("beep")
+                persist_state()
+                refresh_ui()
+                show_snack("Koreksi skor berhasil disimpan.")
+
+            confirm_critical_action(
+                title="Konfirmasi Koreksi Skor",
+                description=(
+                    f"Ubah skor menjadi:\n"
+                    f"• {state['team_a']}: Poin {nsa} | Set {nseta}\n"
+                    f"• {state['team_b']}: Poin {nsb} | Set {nsetb}\n"
+                    f"Alasan: {rsn}"
+                ),
+                confirm_label="Ya, Simpan Koreksi",
+                on_confirm=commit_koreksi,
+                accent_color="#0F766E",
+            )
 
         dlg = ft.AlertDialog(
             modal=True,
             bgcolor="#161B26",
-            title=ft.Text("Koreksi Manual Wasit", size=16, weight=ft.FontWeight.BOLD),
+            title=ft.Text("✎ Koreksi Manual Skor", size=16, weight=ft.FontWeight.BOLD),
             content=ft.Column(
                 [ft.Row([sa_tf, sb_tf], spacing=8), ft.Row([seta_tf, setb_tf], spacing=8), reason_tf],
                 tight=True,
@@ -750,14 +1153,12 @@ def main(page: ft.Page):
             ),
             actions=[
                 make_pill("Batal", lambda _: close_dlg(dlg), width=85, height=36)[0],
-                make_pill("Simpan Koreksi", apply_koreksi, bgcolor="#10B981", color="#06281E", width=135, height=36)[0],
+                make_pill("Lanjut Konfirmasi", ask_confirm_koreksi, bgcolor="#10B981", color="#06281E", width=145, height=36)[0],
             ],
         )
         open_dlg(dlg)
 
     def open_pelanggaran_dialog(e=None):
-        if check_lock():
-            return
         if state["match_over"]:
             show_snack("Pertandingan sudah selesai.")
             return
@@ -782,12 +1183,13 @@ def main(page: ft.Page):
         def eksekusi_hukum(jenis: str, offender: str):
             beneficiary = "B" if offender == "A" else "A"
             off_name = state["team_a"] if offender == "A" else state["team_b"]
-            trigger_fx("penalty_transfer", "right" if beneficiary == "B" else "left")
+            trigger_fx("penalty_transfer", visual_side_for_team(beneficiary))
 
             if jenis == "ringan":
                 trigger_sfx("sfx_whistle")
                 trigger_voice("ringan")
                 add_log(f"PERINGATAN RINGAN untuk {off_name}")
+                persist_state()
                 refresh_ui()
             elif jenis == "p11":
                 trigger_voice("penalti_11")
@@ -799,14 +1201,16 @@ def main(page: ft.Page):
                 trigger_voice("pass_palsu_50")
                 apply_points(beneficiary, 50, f"PASS PALSU +50 ({off_name})", ignore_modifiers=True, advance_round=False)
             elif jenis == "pass_set":
-                save_snapshot()
+                save_snapshot(f"Pass Palsu Berat ({off_name})")
                 trigger_voice("pass_palsu_kalah")
                 finish_set(beneficiary, f"PASS PALSU BERAT ({off_name})")
+                persist_state()
                 refresh_ui()
             elif jenis == "wo":
-                save_snapshot()
+                save_snapshot(f"Walkover ({off_name})")
                 trigger_voice("wo")
                 finish_set(beneficiary, f"WALKOVER ({off_name})", force_match_win=True)
+                persist_state()
                 refresh_ui()
 
         def minta_konfirmasi_hukum(jenis: str, label_sanksi: str):
@@ -815,7 +1219,7 @@ def main(page: ft.Page):
             ben_name = state["team_b"] if offender == "A" else state["team_a"]
             close_dlg(dlg)
             confirm_critical_action(
-                title="Konfirmasi Sanksi Wasit",
+                title="Konfirmasi Sanksi ORADO",
                 description=f"Terapkan '{label_sanksi}' kepada pelanggar {off_name}?\nKeuntungan poin/kemenangan akan diberikan kepada {ben_name}.",
                 confirm_label="Ya, Sah & Jatuhkan",
                 on_confirm=lambda: eksekusi_hukum(jenis, offender),
@@ -845,15 +1249,14 @@ def main(page: ft.Page):
         open_dlg(dlg)
 
     def open_setup_dialog(e=None):
-        if check_lock():
-            return
         trigger_sfx("click")
+        casual = is_casual()
 
         mode_sel = {"val": state["match_mode"]}
         fmt_sel = {"val": state["format"]}
         dur_sel = {"val": state["timer_preset"]}
 
-        btn_2v2, lbl_2v2 = make_pill("2 VS 2 (Kiri & Kanan)", None, expand=True, height=34)
+        btn_2v2, lbl_2v2 = make_pill("2 VS 2 (Pasangan)", None, expand=True, height=34)
         btn_1v1, lbl_1v1 = make_pill("1 VS 1 (Tunggal)", None, expand=True, height=34)
         btn_bo3, lbl_bo3 = make_pill("BO3 (2 Set)", None, expand=True, height=34)
         btn_bo5, lbl_bo5 = make_pill("BO5 (3 Set)", None, expand=True, height=34)
@@ -863,18 +1266,28 @@ def main(page: ft.Page):
             b, l = make_pill(sec_lbl, None, expand=True, height=32)
             dur_pills[sec_v] = (b, l)
 
-        ev_tf = ft.TextField(label="Nama Kejuaraan / Event", value=state["event_name"], dense=True)
-        table_tf = ft.TextField(label="Nomor Meja", value=state["table_no"], dense=True)
-        stage_tf = ft.TextField(label="Babak / Stage", value=state["stage_name"], dense=True)
+        dur_row = ft.Row([dur_pills[k][0] for k in [30, 45, 60, 300]], spacing=5, visible=not casual)
+
+        ev_tf = ft.TextField(label="Nama Kejuaraan / Event", value=state["event_name"], dense=True, visible=not casual)
+        venue_tf = ft.TextField(label="Lokasi / Venue Turnamen", value=state["venue_name"], dense=True, visible=not casual)
+        table_tf = ft.TextField(label="Nomor Meja", value=state["table_no"], expand=True, dense=True)
+        stage_tf = ft.TextField(label="Babak / Stage", value=state["stage_name"], expand=True, dense=True)
+        table_stage_row = ft.Row([table_tf, stage_tf], spacing=6, visible=not casual)
+
         ta_tf = ft.TextField(label="Nama Tim Merah", value=state["team_a"], dense=True)
-        pa1_tf = ft.TextField(label="Pemain 1 Merah", value=state["player_a1"], dense=True)
-        pa2_tf = ft.TextField(label="Pemain 2 Merah", value=state["player_a2"], dense=True)
+        pa1_tf = ft.TextField(label="Pemain M1 (Merah 1)", value=state["player_a1"], expand=True, dense=True)
+        pa2_tf = ft.TextField(label="Pemain M2 (Merah 2)", value=state["player_a2"], expand=True, dense=True)
         tb_tf = ft.TextField(label="Nama Tim Biru", value=state["team_b"], dense=True)
-        pb1_tf = ft.TextField(label="Pemain 1 Biru", value=state["player_b1"], dense=True)
-        pb2_tf = ft.TextField(label="Pemain 2 Biru", value=state["player_b2"], dense=True)
-        ref_tf = ft.TextField(label="Nama Wasit", value=state["ref_name"], dense=True)
-        red_tf = ft.TextField(label="Kapten Merah", value=state["red_name"], dense=True)
-        blue_tf = ft.TextField(label="Kapten Biru", value=state["blue_name"], dense=True)
+        pb1_tf = ft.TextField(label="Pemain B1 (Biru 1)", value=state["player_b1"], expand=True, dense=True)
+        pb2_tf = ft.TextField(label="Pemain B2 (Biru 2)", value=state["player_b2"], expand=True, dense=True)
+
+        ref_tf = ft.TextField(label="Nama Wasit Utama", value=state["ref_name"], expand=True, dense=True)
+        refid_tf = ft.TextField(label="ID / Lisensi Wasit", value=state["ref_id"], expand=True, dense=True)
+        ref_row = ft.Row([ref_tf, refid_tf], spacing=6, visible=not casual)
+
+        red_tf = ft.TextField(label="Kapten Merah", value=state["red_name"], expand=True, dense=True)
+        blue_tf = ft.TextField(label="Kapten Biru", value=state["blue_name"], expand=True, dense=True)
+        cap_row = ft.Row([red_tf, blue_tf], spacing=6, visible=not casual)
 
         def sync_setup():
             m = mode_sel["val"]
@@ -905,49 +1318,56 @@ def main(page: ft.Page):
         sync_setup()
 
         def simpan(_):
-            state["event_name"] = (ev_tf.value or "KEJUARAAN DOMINO ORADO").strip().upper()
-            state["table_no"] = (table_tf.value or "MEJA 01").strip().upper()
-            state["stage_name"] = (stage_tf.value or "PENYISIHAN").strip().upper()
             state["match_mode"] = mode_sel["val"]
             state["format"] = fmt_sel["val"]
-            state["timer_preset"] = dur_sel["val"]
-            if not state["timer_running"]:
-                state["timer_sec"] = state["timer_preset"]
-                state["warned_10s"] = False
             state["team_a"] = (ta_tf.value or "TIM MERAH").strip().upper()
-            state["player_a1"] = (pa1_tf.value or "Pemain A1").strip()
-            state["player_a2"] = (pa2_tf.value or "Rekan A2").strip()
+            state["player_a1"] = (pa1_tf.value or "Pemain M1").strip()
+            state["player_a2"] = (pa2_tf.value or "Pemain M2").strip()
             state["team_b"] = (tb_tf.value or "TIM BIRU").strip().upper()
-            state["player_b1"] = (pb1_tf.value or "Lawan Kiri").strip()
-            state["player_b2"] = (pb2_tf.value or "Lawan Kanan").strip()
-            state["ref_name"] = (ref_tf.value or "WASIT UTAMA").strip().upper()
-            state["red_name"] = (red_tf.value or "KAPTEN MERAH").strip().upper()
-            state["blue_name"] = (blue_tf.value or "KAPTEN BIRU").strip().upper()
+            state["player_b1"] = (pb1_tf.value or "Pemain B1").strip()
+            state["player_b2"] = (pb2_tf.value or "Pemain B2").strip()
+            if not casual:
+                state["event_name"] = (ev_tf.value or "KEJUARAAN DOMINO ORADO").strip().upper()
+                state["venue_name"] = (venue_tf.value or "GOR / ARENA UTAMA").strip().upper()
+                state["table_no"] = (table_tf.value or "MEJA 01").strip().upper()
+                state["stage_name"] = (stage_tf.value or "PENYISIHAN").strip().upper()
+                state["timer_preset"] = dur_sel["val"]
+                if not state["timer_running"]:
+                    state["timer_sec"] = state["timer_preset"]
+                    state["warned_10s"] = False
+                state["ref_name"] = (ref_tf.value or "WASIT UTAMA").strip().upper()
+                state["ref_id"] = (refid_tf.value or "WST-001").strip().upper()
+                state["red_name"] = (red_tf.value or "KAPTEN MERAH").strip().upper()
+                state["blue_name"] = (blue_tf.value or "KAPTEN BIRU").strip().upper()
             close_dlg(dlg)
-            add_log(f"Setup Meja: {state['team_a']} vs {state['team_b']} ({state['match_mode']} • {state['format']})")
+            add_log(f"Setup Pemain: {state['team_a']} vs {state['team_b']} ({state['match_mode']} • {state['format']})")
+            persist_state()
             refresh_ui()
 
+        setup_title = "⚙ Setup Pemain & Format (Mode Santai)" if casual else "⚙ Setup Pertandingan, Wasit & Pemain"
         dlg = ft.AlertDialog(
             modal=True,
             bgcolor="#161B26",
-            title=ft.Text("⚙ Setup Pertandingan & Pemain", size=16, weight=ft.FontWeight.BOLD),
+            title=ft.Text(setup_title, size=16, weight=ft.FontWeight.BOLD),
             content=ft.Column(
                 [
                     ft.Row([btn_2v2, btn_1v1], spacing=6),
                     ft.Row([btn_bo3, btn_bo5], spacing=6),
-                    ft.Row([dur_pills[k][0] for k in [30, 45, 60, 300]], spacing=5),
+                    dur_row,
                     ev_tf,
-                    ft.Row([table_tf, stage_tf], spacing=6),
+                    venue_tf,
+                    table_stage_row,
                     ta_tf,
                     ft.Row([pa1_tf, pa2_tf], spacing=6),
                     tb_tf,
                     ft.Row([pb1_tf, pb2_tf], spacing=6),
-                    ref_tf,
-                    ft.Row([red_tf, blue_tf], spacing=6),
+                    ref_row,
+                    cap_row,
                 ],
                 tight=True,
                 spacing=7,
-                width=360,
+                width=370,
+                height=360 if not casual else 270,
                 scroll=ft.ScrollMode.AUTO,
             ),
             actions=[
@@ -957,165 +1377,199 @@ def main(page: ft.Page):
         )
         open_dlg(dlg)
 
-    def open_berita_acara_dialog(e=None):
+    # =========================================================================
+    # 3. PREVIEW BERITA ACARA, CATATAN WASIT, GORES TTD (+ TIMESTAMP) & ARSIP
+    # =========================================================================
+    def open_preview_berita_acara(p: dict):
         trigger_sfx("click")
-        match_done = bool(state["match_over"])
+        sets_txt = "\n".join(p["set_summary"]) if p["set_summary"] else "• Belum ada set selesai"
+        logs_txt = "\n".join(p["logs"][:20]) if p["logs"] else "-"
+        preview_body = (
+            f"ORGANISASI DOMINO INDONESIA (ORADO)\n"
+            f"EVENT   : {p['event_name']}\n"
+            f"LOKASI  : {p['venue_name']} | {p['table_no']} ({p['stage_name']})\n"
+            f"FORMAT  : {p['match_mode']} • {p['format']} | Cetak: {p['timestamp']}\n"
+            f"--------------------------------------------------\n"
+            f"TIM MERAH : {p['team_a']} ({p['player_a1']} & {p['player_a2']})\n"
+            f"            SET: {p['sets_a']} | POIN: {p['score_a']}\n"
+            f"TIM BIRU  : {p['team_b']} ({p['player_b1']} & {p['player_b2']})\n"
+            f"            SET: {p['sets_b']} | POIN: {p['score_b']}\n"
+            f"STATUS    : {p['status_label']}\n"
+            f"--------------------------------------------------\n"
+            f"REKAP SET:\n{sets_txt}\n"
+            f"--------------------------------------------------\n"
+            f"CATATAN WASIT:\n{p['ref_note'] or '-'}\n"
+            f"--------------------------------------------------\n"
+            f"PENGESAHAN & TIMESTAMP:\n"
+            f"• Wasit ({p['ref_name']} / ID: {p['ref_id']}): {p['ref_dec']} {('(' + p['ref_ts'] + ')') if p['ref_ts'] else ''}\n"
+            f"• Kapten Merah ({p['red_name']}): {p['red_dec']} {('(' + p['red_ts'] + ')') if p['red_ts'] else ''}\n"
+            f"• Kapten Biru ({p['blue_name']}): {p['blue_dec']} {('(' + p['blue_ts'] + ')') if p['blue_ts'] else ''}\n"
+            f"--------------------------------------------------\n"
+            f"LOG TERAKHIR:\n{logs_txt}"
+        )
 
-        sign_lock_banner = ft.Container(
-            visible=not match_done,
-            padding=8,
-            border_radius=8,
-            bgcolor="#451A03",
-            border=border_all(1, "#F59E0B"),
-            content=ft.Text(
-                "🔒 Pengesahan TTD Wasit & Kapten terkunci selama pertandingan berlangsung. TTD baru terbuka setelah laga selesai.",
-                size=11.5,
-                color="#FDE047",
-                weight=ft.FontWeight.BOLD,
+        dlg_prev = ft.AlertDialog(
+            modal=True,
+            bgcolor="#161B26",
+            title=ft.Text("📄 Preview Berita Acara Resmi", size=16, weight=ft.FontWeight.BOLD, color="#38BDF8"),
+            content=ft.Container(
+                width=400,
+                height=360,
+                padding=10,
+                border_radius=10,
+                bgcolor="#0B0F19",
+                border=border_all(1, "#334155"),
+                content=ft.Column(
+                    scroll=ft.ScrollMode.AUTO,
+                    controls=[ft.Text(preview_body, size=11, font_family="monospace", selectable=True, color="#E2E8F0")],
+                ),
             ),
+            actions=[
+                make_pill("Kembali", lambda _: close_dlg(dlg_prev), width=85, height=36)[0],
+                make_pill("✓ Sahkan & Arsipkan", lambda _: (close_dlg(dlg_prev), archive_current_match(False)), bgcolor="#0284C7", width=155, height=36)[0],
+                make_pill("Cetak PDF A4", lambda _: send_bridge("export_pdf_a4", p), bgcolor="#10B981", color="#06281E", width=115, height=36)[0],
+            ],
+        )
+        open_dlg(dlg_prev)
+
+    def open_berita_acara_dialog(e=None):
+        if is_casual():
+            show_snack("Berita Acara resmi hanya aktif pada 🏆 Mode Resmi.")
+            return
+        trigger_sfx("click")
+
+        PRESET_NOTES = [
+            "Pertandingan berjalan tertib & sah sesuai regulasi ORADO.",
+            "Kemenangan sah melalui perhitungan sistem Batu Beradu.",
+            "Kemenangan set/laga disertai keputusan sanksi/penalti resmi wasit.",
+        ]
+        note_tf = ft.TextField(
+            label="Catatan Resmi Wasit (Bisa pilih poin cepat atau ketik manual)",
+            value=state["ref_note"],
+            multiline=True,
+            min_lines=2,
+            max_lines=3,
+            dense=True,
+            text_size=12,
+        )
+
+        def set_preset_note(txt: str):
+            state["ref_note"] = txt
+            note_tf.value = txt
+            persist_state()
+            trigger_sfx("click")
+            page.update()
+
+        note_tf.on_change = lambda ev: state.update({"ref_note": ev.control.value or ""})
+
+        preset_btns = ft.Column(
+            spacing=4,
+            tight=True,
+            controls=[
+                make_pill("1. Pertandingan tertib & sah sesuai regulasi ORADO", lambda _: set_preset_note(PRESET_NOTES[0]), bgcolor="#0F172A", color="#CBD5E1", border_color="#334155", height=30, font_size=11)[0],
+                make_pill("2. Kemenangan sah melalui sistem Batu Beradu", lambda _: set_preset_note(PRESET_NOTES[1]), bgcolor="#0F172A", color="#CBD5E1", border_color="#334155", height=30, font_size=11)[0],
+                make_pill("3. Kemenangan disertai sanksi/penalti resmi wasit", lambda _: set_preset_note(PRESET_NOTES[2]), bgcolor="#0F172A", color="#CBD5E1", border_color="#334155", height=30, font_size=11)[0],
+            ],
         )
 
         btn_ref, lbl_ref = make_pill(f"Wasit: {state['ref_dec']}", None, height=33)
         btn_red, lbl_red = make_pill(f"Merah: {state['red_dec']}", None, height=33)
         btn_blu, lbl_blu = make_pill(f"Biru: {state['blue_dec']}", None, height=33)
+        ts_info_txt = ft.Text(size=10.5, color="#94A3B8")
 
         def sync_signs():
-            if not state["match_over"]:
-                lbl_ref.value = "🔒 Wasit (Terkunci)"
-                btn_ref.bgcolor = "#1E293B"
-                lbl_ref.color = "#64748B"
-                lbl_red.value = "🔒 Merah (Terkunci)"
-                btn_red.bgcolor = "#1E293B"
-                lbl_red.color = "#64748B"
-                lbl_blu.value = "🔒 Biru (Terkunci)"
-                btn_blu.bgcolor = "#1E293B"
-                lbl_blu.color = "#64748B"
-            else:
-                lbl_ref.value = f"Wasit: {state['ref_dec']}"
-                btn_ref.bgcolor = "#059669" if state["ref_dec"] == "SAH ✓" else "#1E293B"
-                lbl_ref.color = "#FFFFFF"
-                lbl_red.value = f"Merah: {state['red_dec']}"
-                btn_red.bgcolor = "#059669" if state["red_dec"] == "SAH ✓" else "#1E293B"
-                lbl_red.color = "#FFFFFF"
-                lbl_blu.value = f"Biru: {state['blue_dec']}"
-                btn_blu.bgcolor = "#059669" if state["blue_dec"] == "SAH ✓" else "#1E293B"
-                lbl_blu.color = "#FFFFFF"
+            lbl_ref.value = f"Wasit: {state['ref_dec']}"
+            btn_ref.bgcolor = "#059669" if state["ref_dec"] == "SAH ✓" else "#1E293B"
+            lbl_ref.color = "#FFFFFF"
 
-        def toggle_sign(k: str):
-            if not state["match_over"]:
-                show_snack("🔒 TTD tidak bisa diakses saat pertandingan masih berjalan!")
-                return
-            state[k] = "SAH ✓" if state[k] != "SAH ✓" else "BELUM SAH"
+            lbl_red.value = f"Merah: {state['red_dec']}"
+            btn_red.bgcolor = "#059669" if state["red_dec"] == "SAH ✓" else "#1E293B"
+            lbl_red.color = "#FFFFFF"
+
+            lbl_blu.value = f"Biru: {state['blue_dec']}"
+            btn_blu.bgcolor = "#059669" if state["blue_dec"] == "SAH ✓" else "#1E293B"
+            lbl_blu.color = "#FFFFFF"
+
+            ts_parts = []
+            if state["ref_ts"]:
+                ts_parts.append(f"Wasit: {state['ref_ts']}")
+            if state["red_ts"]:
+                ts_parts.append(f"Merah: {state['red_ts']}")
+            if state["blue_ts"]:
+                ts_parts.append(f"Biru: {state['blue_ts']}")
+            ts_info_txt.value = "🕒 " + (" | ".join(ts_parts) if ts_parts else "Ketuk tombol pengesahan / gores TTD untuk merekam timestamp WIB.")
+
+        def toggle_sign(k: str, ts_key: str):
+            if state[k] != "SAH ✓":
+                state[k] = "SAH ✓"
+                state[ts_key] = format_wib_full()
+            else:
+                state[k] = "BELUM SAH"
+                state[ts_key] = ""
+            persist_state()
             trigger_sfx("beep")
             sync_signs()
             page.update()
 
-        btn_ref.on_click = lambda _: toggle_sign("ref_dec")
-        btn_red.on_click = lambda _: toggle_sign("red_dec")
-        btn_blu.on_click = lambda _: toggle_sign("blue_dec")
+        btn_ref.on_click = lambda _: toggle_sign("ref_dec", "ref_ts")
+        btn_red.on_click = lambda _: toggle_sign("red_dec", "red_ts")
+        btn_blu.on_click = lambda _: toggle_sign("blue_dec", "blue_ts")
         sync_signs()
 
-        def export_pdf(_):
-            send_bridge("export_pdf_a4", build_report_payload())
-            show_snack("Membuka Berita Acara PDF A4 Resmi...")
-
-        def export_txt(_):
-            p = build_report_payload()
-            lines = (
-                [
-                    "====================================================",
-                    "ORGANISASI DOMINO INDONESIA (ORADO)",
-                    "BERITA ACARA HASIL PERTANDINGAN RESMI",
-                    "====================================================",
-                    f"Turnamen    : {p['event_name']}",
-                    f"Waktu Cetak : {p['timestamp']}",
-                    f"Meja / Babak: {p['table_no']} • {p['stage_name']} ({p['match_mode']} • {p['format']})",
-                    f"Tim Merah   : {p['team_a']} -> Set {p['sets_a']} | Poin {p['score_a']}",
-                    f"Tim Biru    : {p['team_b']} -> Set {p['sets_b']} | Poin {p['score_b']}",
-                    f"Status Laga : {p['status_label']}",
-                    f"Wasit       : {p['ref_name']} [{p['ref_dec']}]",
-                    f"Kapten Merah: {p['red_name']} [{p['red_dec']}]",
-                    f"Kapten Biru : {p['blue_name']} [{p['blue_dec']}]",
-                    "----------------------------------------------------",
-                ]
-                + (p["set_summary"] or ["-"])
-                + ["----------------------------------------------------"]
-                + (p["logs"] or ["-"])
-            )
+        def open_signature_pad(_):
+            now_wib = format_wib_full()
+            if not state["ref_ts"]:
+                state["ref_ts"] = now_wib
+            if not state["red_ts"]:
+                state["red_ts"] = now_wib
+            if not state["blue_ts"]:
+                state["blue_ts"] = now_wib
+            sync_signs()
+            persist_state()
+            page.update()
             send_bridge(
-                "export_txt",
+                "open_sig_pad",
                 {
-                    "filename": f"BeritaAcara_ORADO_{state['table_no'].replace(' ', '_')}.txt",
-                    "text": "\n".join(lines),
+                    "ref_name": f"{state['ref_name']} ({state['ref_id']})",
+                    "red_name": state["red_name"],
+                    "blue_name": state["blue_name"],
+                    "timestamp_wib": now_wib,
                 },
             )
-            show_snack("File TXT Berita Acara diunduh.")
+            show_snack("Kanvas Gores TTD dibuka! Silakan gores TTD di layar lalu ketuk Simpan.")
 
-        log_preview = "\n".join(state["logs"][:15]) if state["logs"] else "Belum ada catatan pertandingan."
-        dlg = ft.AlertDialog(
-            modal=True,
-            bgcolor="#161B26",
-            title=ft.Text("📋 Berita Acara & Ekspor PDF A4 Resmi", size=16, weight=ft.FontWeight.BOLD),
-            content=ft.Column(
-                [
-                    ft.Text(f"{state['table_no']} • {state['stage_name']} ({state['match_mode']} • {state['format']})", size=12, weight=ft.FontWeight.BOLD),
-                    ft.Text(f"{state['team_a']}: Set {state['sets_a']} | Poin {state['score_a']}", color="#F87171", weight=ft.FontWeight.BOLD),
-                    ft.Text(f"{state['team_b']}: Set {state['sets_b']} | Poin {state['score_b']}", color="#60A5FA", weight=ft.FontWeight.BOLD),
-                    sign_lock_banner,
-                    ft.Row([btn_ref, btn_red, btn_blu], wrap=True, spacing=5),
-                    ft.Container(
-                        content=ft.Text(log_preview, size=11, selectable=True),
-                        bgcolor="#0B0F19",
-                        padding=8,
-                        border_radius=8,
-                        height=125,
-                    ),
-                ],
-                tight=True,
-                spacing=7,
-                width=370,
-            ),
-            actions=[
-                make_pill("Tutup", lambda _: close_dlg(dlg), width=72, height=36)[0],
-                make_pill("Arsipkan", lambda _: (archive_current_match(False), refresh_ui()), bgcolor="#334155", width=85, height=36)[0],
-                make_pill("TXT", export_txt, bgcolor="#0284C7", width=62, height=36)[0],
-                make_pill("PDF A4 Resmi", export_pdf, bgcolor="#10B981", color="#06281E", width=118, height=36)[0],
-            ],
-        )
-        open_dlg(dlg)
+        archive_list_col = ft.Column(tight=True, spacing=5)
+        archive_hdr_txt = ft.Text(f"📂 Arsip Pertandingan Resmi ({len(state['archive'])})", size=12, weight=ft.FontWeight.BOLD, color="#38BDF8")
 
-    def open_archive_dialog(e=None):
-        trigger_sfx("click")
-        list_col = ft.Column(tight=True, spacing=6, width=370, height=250, scroll=ft.ScrollMode.AUTO)
-
-        def rebuild():
-            list_col.controls.clear()
+        def rebuild_archive_inline():
+            archive_hdr_txt.value = f"📂 Arsip Pertandingan Resmi ({len(state['archive'])})"
+            archive_list_col.controls.clear()
             if not state["archive"]:
-                list_col.controls.append(ft.Text("Belum ada pertandingan tersimpan di Arsip.", size=12, color="#94A3B8"))
+                archive_list_col.controls.append(ft.Text("Belum ada pertandingan tersimpan di Arsip Resmi.", size=11, color="#94A3B8"))
             else:
                 for idx, rec in enumerate(state["archive"]):
                     txt = (
                         f"#{idx + 1} • {rec['timestamp']} • {rec['table_no']}\n"
-                        f"{rec['team_a']} [{rec['sets_a']}] ({rec['score_a']}) vs {rec['team_b']} [{rec['sets_b']}] ({rec['score_b']})\n"
+                        f"{rec['team_a']} [Set {rec['sets_a']}] ({rec['score_a']}) vs {rec['team_b']} [Set {rec['sets_b']}] ({rec['score_b']})\n"
                         f"{rec['status_label']}"
                     )
-                    list_col.controls.append(
+                    archive_list_col.controls.append(
                         ft.Container(
                             bgcolor="#0B0F19",
                             border=border_all(1, "#334155"),
                             border_radius=8,
-                            padding=8,
+                            padding=7,
                             content=ft.Row(
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                                 controls=[
-                                    ft.Text(txt, size=11, expand=True),
+                                    ft.Text(txt, size=10.5, expand=True, color="#E2E8F0"),
                                     make_pill(
                                         "PDF A4",
                                         lambda _, r=rec: send_bridge("export_pdf_a4", r),
                                         bgcolor="#10B981",
                                         color="#06281E",
-                                        width=72,
-                                        height=32,
+                                        width=68,
+                                        height=30,
                                         font_size=10.5,
                                     )[0],
                                 ],
@@ -1123,61 +1577,135 @@ def main(page: ft.Page):
                         )
                     )
 
-        rebuild()
-        title_txt = ft.Text(f"📖 Arsip & Riwayat Laga ({len(state['archive'])})", size=16, weight=ft.FontWeight.BOLD)
+        rebuild_archive_inline()
 
-        def save_now(_):
-            archive_current_match(False)
-            title_txt.value = f"📖 Arsip & Riwayat Laga ({len(state['archive'])})"
-            rebuild()
-            refresh_ui()
+        def do_preview(_):
+            state["ref_note"] = (note_tf.value or "").strip()
+            persist_state()
+            open_preview_berita_acara(build_report_payload())
 
+        def export_pdf(_):
+            state["ref_note"] = (note_tf.value or "").strip()
+            persist_state()
+            send_bridge("export_pdf_a4", build_report_payload())
+            show_snack("Membuka Berita Acara PDF A4 Resmi...")
+
+        def export_json_backup(_):
+            state["ref_note"] = (note_tf.value or "").strip()
+            persist_state()
+            send_bridge(
+                "export_json",
+                {
+                    "filename": f"Backup_ORADO_{datetime.datetime.now().strftime('%Y%m%d_%H%M')}.json",
+                    "payload": {"current": build_report_payload(), "archive": state["archive"]},
+                },
+            )
+            show_snack("Backup JSON diunduh.")
+
+        def export_csv_rekap(_):
+            send_bridge(
+                "export_csv",
+                {
+                    "filename": f"Rekap_Turnamen_ORADO_{datetime.datetime.now().strftime('%Y%m%d')}.csv",
+                    "archive": state["archive"] if state["archive"] else [build_report_payload()],
+                },
+            )
+            show_snack("Rekap CSV Turnamen diunduh.")
+
+        def import_json_backup(_):
+            send_bridge("import_json_trigger", {})
+            show_snack("Pilih file Backup JSON ORADO untuk memulihkan arsip...")
+
+        log_preview = "\n".join(state["logs"][:12]) if state["logs"] else "Belum ada catatan pertandingan."
         dlg = ft.AlertDialog(
             modal=True,
             bgcolor="#161B26",
-            title=title_txt,
-            content=list_col,
+            title=ft.Text("📋 Berita Acara, TTD & Arsip Laga", size=16, weight=ft.FontWeight.BOLD),
+            content=ft.Column(
+                [
+                    ft.Text(f"{state['venue_name']} • {state['table_no']} • {state['stage_name']} ({state['match_mode']} • {state['format']})", size=11.5, weight=ft.FontWeight.BOLD),
+                    ft.Text(f"Wasit: {state['ref_name']} (ID: {state['ref_id']})", size=11, color="#38BDF8"),
+                    ft.Row(
+                        spacing=10,
+                        controls=[
+                            ft.Text(f"{state['team_a']}: Set {state['sets_a']} ({state['score_a']})", color="#F87171", weight=ft.FontWeight.BOLD, size=12),
+                            ft.Text(f"{state['team_b']}: Set {state['sets_b']} ({state['score_b']})", color="#60A5FA", weight=ft.FontWeight.BOLD, size=12),
+                        ],
+                    ),
+                    ft.Text("Catatan Wasit (3 Poin ORADO / Ketik Manual):", size=11.5, weight=ft.FontWeight.BOLD, color="#FDE047"),
+                    preset_btns,
+                    note_tf,
+                    ft.Row([btn_ref, btn_red, btn_blu], wrap=True, spacing=5),
+                    ts_info_txt,
+                    make_pill(
+                        "✍️ Gores Tanda Tangan Langsung (Sentuh / Mouse)",
+                        open_signature_pad,
+                        bgcolor="#7C3AED",
+                        color="#FFFFFF",
+                        height=36,
+                        font_size=12,
+                    )[0],
+                    ft.Container(
+                        content=ft.Text(log_preview, size=10.5, selectable=True),
+                        bgcolor="#0B0F19",
+                        padding=8,
+                        border_radius=8,
+                        height=80,
+                    ),
+                    ft.Divider(height=6, color="#334155"),
+                    archive_hdr_txt,
+                    ft.Row(
+                        spacing=5,
+                        controls=[
+                            make_pill("Backup JSON", export_json_backup, bgcolor="#1E293B", border_color="#475569", expand=True, height=30, font_size=10.5)[0],
+                            make_pill("Import JSON", import_json_backup, bgcolor="#1E293B", border_color="#475569", expand=True, height=30, font_size=10.5)[0],
+                            make_pill("Rekap CSV", export_csv_rekap, bgcolor="#1E293B", border_color="#475569", expand=True, height=30, font_size=10.5)[0],
+                        ],
+                    ),
+                    archive_list_col,
+                ],
+                tight=True,
+                spacing=6,
+                width=410,
+                height=400,
+                scroll=ft.ScrollMode.AUTO,
+            ),
             actions=[
-                make_pill("Simpan Laga Ini", save_now, bgcolor="#0284C7", width=130, height=36)[0],
-                make_pill("Tutup", lambda _: close_dlg(dlg), width=80, height=36)[0],
+                make_pill("Tutup", lambda _: close_dlg(dlg), width=66, height=36)[0],
+                make_pill("Preview", do_preview, bgcolor="#0284C7", width=82, height=36)[0],
+                make_pill("PDF A4 Resmi", export_pdf, bgcolor="#10B981", color="#06281E", width=116, height=36)[0],
             ],
         )
         open_dlg(dlg)
 
     # =========================================================================
-    # AKSI TOMBOL KONTROL & BUKA-TUTUP KAPSUL INPUT
+    # AKSI TOMBOL KONTROL, TUKAR SISI MEJA & BUKA-TUTUP KAPSUL INPUT
     # =========================================================================
+    def toggle_swap_sides(e=None):
+        state["swap_sides"] = not state["swap_sides"]
+        trigger_sfx("click")
+        pos_msg = "🔵 Biru Kiri | 🔴 Merah Kanan" if state["swap_sides"] else "🔴 Merah Kiri | 🔵 Biru Kanan"
+        add_log(f"Posisi Meja ditukar: {pos_msg}")
+        persist_state()
+        refresh_ui()
+        show_snack(f"Posisi Meja: {pos_msg}")
+
     def toggle_capsule(e=None):
-        if check_lock():
-            return
         state["capsule_open"] = not state["capsule_open"]
         trigger_sfx("click")
         refresh_ui()
 
     def select_team(t: str):
-        if check_lock():
-            return
         state["active_team"] = t
         trigger_sfx("click")
         refresh_ui()
 
-    def toggle_turn_team(t: str):
-        if check_lock():
-            return
-        state["turn_team"] = t
-        trigger_sfx("click")
-        refresh_ui()
-
     def set_1x(e=None):
-        if check_lock():
-            return
         state["x2_mode"] = False
         trigger_sfx("click")
         refresh_ui()
 
     def toggle_2x(e=None):
-        if check_lock():
-            return
         state["x2_mode"] = not state["x2_mode"]
         trigger_sfx("sfx_combo" if state["x2_mode"] else "click")
         if state["x2_mode"]:
@@ -1185,8 +1713,6 @@ def main(page: ft.Page):
         refresh_ui()
 
     def toggle_balak50(e=None):
-        if check_lock():
-            return
         state["balak50_mode"] = not state["balak50_mode"]
         trigger_sfx("sfx_combo" if state["balak50_mode"] else "click")
         if state["balak50_mode"]:
@@ -1194,27 +1720,23 @@ def main(page: ft.Page):
         refresh_ui()
 
     def _exec_apollo(team: str):
-        save_snapshot()
-        side = "left" if team == "A" else "right"
         tname = state["team_a"] if team == "A" else state["team_b"]
-        trigger_sfx("sfx_apollo")
-        trigger_voice("apollo")
-        trigger_fx("apollo_pillar", side)
-        trigger_lightning(side)
+        save_snapshot(f"APOLLO {tname}")
         if team == "A":
             state["sets_a"] = max(state["sets_a"], 2)
         else:
             state["sets_b"] = max(state["sets_b"], 2)
-        state["match_over"] = True
-        state["timer_running"] = False
         state["capsule_open"] = False
-        state["status_label"] = f"APOLLO! {tname} MENANG 2 SET LANGSUNG!"
+        state["set_summary"].append(
+            f"Set {state['set_no']} (Balak {state['balak_num']}-{state['balak_num']}): {state['team_a']} ({state['score_a']}) vs {state['team_b']} ({state['score_b']}) — {tname} [APOLLO 2 SET]"
+        )
         add_log(f"APOLLO! {tname} menang mutlak 2 set langsung")
-        archive_current_match(silent=True)
+        record_match_completion(team, "APOLLO 2 SET LANGSUNG")
+        persist_state()
         refresh_ui()
 
     def trigger_apollo(e=None):
-        if check_lock() or state["match_over"]:
+        if state["match_over"]:
             return
         team = state["active_team"]
         tname = state["team_a"] if team == "A" else state["team_b"]
@@ -1227,7 +1749,7 @@ def main(page: ft.Page):
         )
 
     def _exec_7balak(team: str):
-        side = "left" if team == "A" else "right"
+        side = visual_side_for_team(team)
         trigger_sfx("sfx_7balak")
         trigger_voice("7balak")
         trigger_fx("meteors_7balak", side)
@@ -1235,7 +1757,7 @@ def main(page: ft.Page):
         apply_points(team, 101, "7 BALAK KUNCI", ignore_modifiers=True, instant_win_set=True)
 
     def trigger_7balak(e=None):
-        if check_lock() or state["match_over"]:
+        if state["match_over"]:
             return
         team = state["active_team"]
         tname = state["team_a"] if team == "A" else state["team_b"]
@@ -1248,7 +1770,7 @@ def main(page: ft.Page):
         )
 
     def quick_penalty_11(e=None):
-        if check_lock() or state["match_over"]:
+        if state["match_over"]:
             return
         team = state["active_team"]
         tname = state["team_a"] if team == "A" else state["team_b"]
@@ -1265,55 +1787,36 @@ def main(page: ft.Page):
         )
 
     def do_undo(e=None):
-        if check_lock():
-            return
         if not state["history"]:
             show_snack("Tidak ada aksi untuk di-Undo.")
             return
-        state.update(state["history"].pop())
+        snap = state["history"].pop()
+        undone_desc = snap.pop("desc", "Aksi terakhir")
+        state.update(snap)
         trigger_sfx("click")
-        add_log("UNDO: Skor dikembalikan")
+        add_log(f"UNDO: Membatalkan [{undone_desc}]")
+        persist_state()
         refresh_ui()
+        show_snack(f"↩ Dibatalkan: {undone_desc}")
 
     def _exec_reset_match():
-        save_snapshot()
-        state["score_a"] = 0
-        state["score_b"] = 0
-        state["sets_a"] = 0
-        state["sets_b"] = 0
-        state["set_no"] = 1
-        state["round_no"] = 1
-        state["turn_team"] = "A"
-        state["x2_mode"] = False
-        state["balak50_mode"] = False
-        state["capsule_open"] = False
-        state["match_over"] = False
-        state["timer_sec"] = state["timer_preset"]
-        state["timer_running"] = False
-        state["warned_10s"] = False
-        state["status_label"] = "PERTANDINGAN BARU DIMULAI"
-        state["set_summary"] = []
-        state["ref_dec"] = "BELUM SAH"
-        state["red_dec"] = "BELUM SAH"
-        state["blue_dec"] = "BELUM SAH"
+        save_snapshot("Reset Skor Laga")
+        _reset_match_state_only()
         trigger_sfx("intro")
-        add_log("RESET LAGA: Skor & Set kembali ke 0")
+        add_log("RESET LAGA: Skor, Set & Balak kembali ke 0-0")
+        persist_state()
         refresh_ui()
 
     def reset_match(e=None):
-        if check_lock():
-            return
         confirm_critical_action(
             title="Konfirmasi Reset Pertandingan",
-            description="Semua skor, set, dan status pengesahan pertandingan saat ini akan dikembalikan ke 0. Lanjutkan?",
+            description="Semua skor, set, dan balak pembuka pertandingan saat ini akan dikembalikan ke 0. Lanjutkan?",
             confirm_label="Ya, Reset Laga",
             on_confirm=_exec_reset_match,
             accent_color="#DC2626",
         )
 
     def cycle_timer_preset(e=None):
-        if check_lock():
-            return
         presets = [30, 45, 60, 300]
         cur = state["timer_preset"]
         nxt = presets[(presets.index(cur) + 1) % len(presets)] if cur in presets else 30
@@ -1325,8 +1828,6 @@ def main(page: ft.Page):
         refresh_ui()
 
     def toggle_timer(e=None):
-        if check_lock():
-            return
         if state["timer_sec"] <= 0:
             state["timer_sec"] = state["timer_preset"]
             state["warned_10s"] = False
@@ -1335,18 +1836,10 @@ def main(page: ft.Page):
         refresh_ui()
 
     def stop_reset_timer(e=None):
-        if check_lock():
-            return
         state["timer_running"] = False
         state["timer_sec"] = state["timer_preset"]
         state["warned_10s"] = False
         trigger_sfx("click")
-        refresh_ui()
-
-    def toggle_lock(e=None):
-        state["screen_locked"] = not state["screen_locked"]
-        trigger_sfx("beep" if state["screen_locked"] else "click")
-        show_snack("🔒 Layar DIKUNCI" if state["screen_locked"] else "🔓 Kunci layar DIBUKA")
         refresh_ui()
 
     def toggle_sound(e=None):
@@ -1357,26 +1850,22 @@ def main(page: ft.Page):
             show_snack("Suara Wasit & Efek Bunyi AKTIF")
         else:
             show_snack("Suara DIMATIKAN")
-        refresh_ui()
-
-    def toggle_fullscreen(e=None):
-        state["fullscreen"] = not state["fullscreen"]
-        send_bridge("fullscreen", {"enabled": state["fullscreen"]})
-        trigger_sfx("click")
+        persist_state()
         refresh_ui()
 
     def toggle_theme(e=None):
         state["daylight"] = not state["daylight"]
         page.theme_mode = ft.ThemeMode.LIGHT if state["daylight"] else ft.ThemeMode.DARK
-        page.bgcolor = "#F1F5F9" if state["daylight"] else "#060A12"
+        page.bgcolor = "#FFFFFF" if state["daylight"] else "#060A12"
         send_bridge("theme", {"daylight": state["daylight"]})
         trigger_sfx("click")
+        persist_state()
         refresh_ui()
 
     async def timer_worker():
         while True:
             await asyncio.sleep(1.0)
-            if state["timer_running"] and state["timer_sec"] > 0:
+            if not is_casual() and state["timer_running"] and state["timer_sec"] > 0:
                 state["timer_sec"] -= 1
                 if state["timer_sec"] == 10 and not state["warned_10s"]:
                     state["warned_10s"] = True
@@ -1388,16 +1877,17 @@ def main(page: ft.Page):
                     trigger_sfx("sfx_whistle")
                     trigger_voice("waktu_habis")
                     add_log("WAKTU GILIRAN HABIS")
+                    persist_state()
                 refresh_ui()
 
     # =========================================================================
-    # KOMPONEN UI UTAMA (ARENA MERAH VS BIRU + KAPSUL BUKA-TUTUP)
+    # KOMPONEN UI UTAMA (ARENA RESPONSIF + SAKLAR 🏆 RESMI | ☕ SANTAI)
     # =========================================================================
     domino_pip_l = ft.Text("0", size=11, weight=ft.FontWeight.W_900, color="#DC2626")
     domino_pip_r = ft.Text("0", size=11, weight=ft.FontWeight.W_900, color="#DC2626")
     domino_tile_badge = ft.Container(
         on_click=open_balak_dialog,
-        tooltip="Ketuk untuk ganti Balak Pembuka",
+        tooltip="Balak Pembuka (otomatis bergeser tiap ganti set, ketuk untuk ubah manual)",
         bgcolor="#F8FAFC",
         border_radius=4,
         border=border_all(1, "#94A3B8"),
@@ -1415,34 +1905,98 @@ def main(page: ft.Page):
         ),
     )
 
-    top_match_lbl = ft.Text(size=11.5, weight=ft.FontWeight.W_900, color="#38BDF8")
+    live_status_txt = ft.Text("● LIVE — SET 1 — RONDE 1", size=11.5, weight=ft.FontWeight.W_900, color="#10B981")
     top_round_lbl = ft.Text(size=10.5, weight=ft.FontWeight.BOLD, color="#E2E8F0")
+    autosave_lbl = ft.Text("✓ Siap", size=10, color="#38BDF8", weight=ft.FontWeight.BOLD)
 
-    preset_pill, preset_pill_txt = make_pill("30s", cycle_timer_preset, bgcolor="#1E293B", color="#CBD5E1", height=28, width=42, font_size=11, radius=7, px=4)
-    run_timer_pill, run_timer_txt = make_pill("▶ 30s", toggle_timer, bgcolor="#22C55E", color="#052E16", height=28, width=62, font_size=11, radius=7, px=4)
-    stop_timer_pill, _ = make_pill("■", stop_reset_timer, bgcolor="#F59E0B", color="#451A03", height=28, width=30, font_size=11, radius=7, px=2)
-    pen11_pill, _ = make_pill("+11", quick_penalty_11, bgcolor="#7F1D1D", color="#FCA5A5", border_color="#B91C1C", height=28, width=38, font_size=11, radius=7, px=4)
+    # Saklar 🏆 Resmi | ☕ Santai
+    prof_official_pill, prof_official_txt = make_pill(
+        "🏆 Resmi",
+        lambda _: request_switch_profile("official"),
+        bgcolor="#10B981",
+        color="#052E16",
+        height=26,
+        font_size=10.5,
+        radius=6,
+        px=7,
+        tooltip="Mode Resmi Turnamen ORADO",
+    )
+    prof_casual_pill, prof_casual_txt = make_pill(
+        "☕ Santai",
+        lambda _: request_switch_profile("casual"),
+        bgcolor="#1E293B",
+        color="#94A3B8",
+        height=26,
+        font_size=10.5,
+        radius=6,
+        px=7,
+        tooltip="Mode Santai Tongkrongan (Aturan tetap 101 ORADO)",
+    )
+    profile_switcher_box = ft.Container(
+        padding=pad(3, 2, 3, 2),
+        border_radius=8,
+        bgcolor="#0F172A",
+        border=border_all(1, "#334155"),
+        content=ft.Row(spacing=3, tight=True, controls=[prof_official_pill, prof_casual_pill]),
+    )
+
+    # Rekap Menang Sesi Nongkrong (Khusus Mode Santai)
+    casual_session_txt = ft.Text("☕ SESI: 0 - 0", size=10.5, weight=ft.FontWeight.W_900, color="#FDE047")
+    casual_reset_pill, _ = make_pill(
+        "↻ Reset Sesi",
+        reset_casual_session,
+        bgcolor="#78350F",
+        color="#FDE047",
+        height=26,
+        font_size=10,
+        radius=6,
+        px=6,
+        tooltip="Reset rekap kemenangan sesi nongkrong",
+    )
+    casual_session_group = ft.Container(
+        visible=False,
+        padding=pad(6, 2, 4, 2),
+        border_radius=8,
+        bgcolor="#1C1917",
+        border=border_all(1, "#D97706"),
+        content=ft.Row(spacing=5, tight=True, controls=[casual_session_txt, casual_reset_pill]),
+    )
+
+    swap_pill, swap_pill_txt = make_pill(
+        "⇄ 🔴 Kiri | 🔵 Kanan",
+        toggle_swap_sides,
+        bgcolor="#1E293B",
+        color="#E2E8F0",
+        height=28,
+        font_size=10.5,
+        radius=7,
+        px=7,
+        tooltip="Tukar Posisi Visual Merah & Biru sesuai meja",
+    )
+
+    preset_pill, preset_pill_txt = make_pill("30s", cycle_timer_preset, bgcolor="#1E293B", color="#CBD5E1", height=28, width=40, font_size=11, radius=7, px=4)
+    run_timer_pill, run_timer_txt = make_pill("▶ 30s", toggle_timer, bgcolor="#22C55E", color="#052E16", height=28, width=58, font_size=11, radius=7, px=4)
+    stop_timer_pill, _ = make_pill("■", stop_reset_timer, bgcolor="#F59E0B", color="#451A03", height=28, width=28, font_size=11, radius=7, px=2)
+    pen11_pill, _ = make_pill("+11", quick_penalty_11, bgcolor="#7F1D1D", color="#FCA5A5", border_color="#B91C1C", height=28, width=36, font_size=11, radius=7, px=4)
 
     timer_group = ft.Container(
-        padding=pad(5, 3, 5, 3),
+        padding=pad(4, 3, 4, 3),
         border_radius=9,
         bgcolor="#0F172A",
         border=border_all(1, "#1E293B"),
         content=ft.Row(spacing=4, tight=True, controls=[preset_pill, run_timer_pill, stop_timer_pill, pen11_pill]),
     )
 
-    sound_pill, sound_pill_txt = make_pill("🔊", toggle_sound, bgcolor="#10B981", color="#052E16", height=30, width=32, font_size=12, radius=7, px=2, tooltip="Suara Wasit")
-    theme_pill, theme_pill_txt = make_pill("☀", toggle_theme, bgcolor="#1E293B", color="#FDE047", height=30, width=32, font_size=12, radius=7, px=2, tooltip="Mode Siang/Malam")
-    sanksi_pill, _ = make_pill("⚖", open_pelanggaran_dialog, bgcolor="#1E293B", color="#93C5FD", height=30, width=32, font_size=12, radius=7, px=2, tooltip="Pelanggaran & Penalti")
-    ba_pill, _ = make_pill("📋", open_berita_acara_dialog, bgcolor="#1E293B", color="#FDE047", height=30, width=32, font_size=12, radius=7, px=2, tooltip="Berita Acara & PDF A4")
-    arch_hdr_pill, _ = make_pill("📖", open_archive_dialog, bgcolor="#1E293B", color="#CBD5E1", height=30, width=32, font_size=12, radius=7, px=2, tooltip="Arsip Laga")
-    setup_pill, _ = make_pill("⚙", open_setup_dialog, bgcolor="#1E293B", color="#CBD5E1", height=30, width=32, font_size=12, radius=7, px=2, tooltip="Setup Meja & Pemain")
-    fs_pill, _ = make_pill("🖥", toggle_fullscreen, bgcolor="#1E293B", color="#CBD5E1", height=30, width=32, font_size=12, radius=7, px=2, tooltip="Layar Penuh")
-    lock_pill, lock_pill_txt = make_pill("🔓", toggle_lock, bgcolor="#1E293B", color="#94A3B8", height=30, width=32, font_size=12, radius=7, px=2, tooltip="Kunci Layar Wasit")
+    sound_pill, sound_pill_txt = make_pill("🔊", toggle_sound, bgcolor="#10B981", color="#052E16", height=30, width=30, font_size=12, radius=7, px=2, tooltip="Suara Wasit")
+    theme_pill, theme_pill_txt = make_pill("☀", toggle_theme, bgcolor="#1E293B", color="#FDE047", height=30, width=30, font_size=12, radius=7, px=2, tooltip="Mode Siang / Malam")
+    sanksi_pill, _ = make_pill("⚖", open_pelanggaran_dialog, bgcolor="#1E293B", color="#93C5FD", height=30, width=30, font_size=12, radius=7, px=2, tooltip="Pelanggaran & Penalti ORADO")
+    ba_pill, _ = make_pill("📋", open_berita_acara_dialog, bgcolor="#1E293B", color="#FDE047", height=30, width=30, font_size=12, radius=7, px=2, tooltip="Berita Acara, TTD & Arsip Laga")
+    pasal_hdr_pill, _ = make_pill("📖", open_pasal_dialog, bgcolor="#1E293B", color="#CBD5E1", height=30, width=30, font_size=12, radius=7, px=2, tooltip="Pasal-Pasal Penting ORADO")
+    setup_pill, _ = make_pill("⚙", open_setup_dialog, bgcolor="#1E293B", color="#CBD5E1", height=30, width=30, font_size=12, radius=7, px=2, tooltip="Setup Pemain & Format")
 
     emblem_badge = ft.Container(
-        width=32,
-        height=32,
+        width=34,
+        height=34,
         border_radius=8,
         bgcolor="#0F172A",
         border=border_all(1, "#F59E0B"),
@@ -1450,8 +2004,8 @@ def main(page: ft.Page):
         alignment=ft.alignment.center,
         content=ft.Image(
             src="icon.png",
-            width=26,
-            height=26,
+            width=28,
+            height=28,
             fit=ft.ImageFit.CONTAIN,
             error_content=ft.Text("ORADO", size=8, weight=ft.FontWeight.W_900, color="#FDE047"),
         ),
@@ -1463,22 +2017,27 @@ def main(page: ft.Page):
         bgcolor="#0B111E",
         border=border_all(1, "#1E293B"),
         content=ft.Row(
+            wrap=True,
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
                 ft.Row(
                     spacing=8,
+                    tight=True,
                     controls=[
                         emblem_badge,
                         ft.Column(
                             spacing=2,
                             tight=True,
                             controls=[
-                                top_match_lbl,
+                                live_status_txt,
                                 ft.Row(
                                     spacing=6,
+                                    tight=True,
                                     controls=[
                                         domino_tile_badge,
                                         ft.GestureDetector(on_tap=open_balak_dialog, content=top_round_lbl),
+                                        autosave_lbl,
                                     ],
                                 ),
                             ],
@@ -1486,17 +2045,20 @@ def main(page: ft.Page):
                     ],
                 ),
                 ft.Row(
-                    spacing=5,
+                    wrap=True,
+                    spacing=4,
+                    tight=True,
                     controls=[
+                        profile_switcher_box,
+                        casual_session_group,
+                        swap_pill,
                         timer_group,
                         sound_pill,
                         theme_pill,
                         sanksi_pill,
                         ba_pill,
-                        arch_hdr_pill,
+                        pasal_hdr_pill,
                         setup_pill,
-                        fs_pill,
-                        lock_pill,
                     ],
                 ),
             ],
@@ -1505,25 +2067,6 @@ def main(page: ft.Page):
 
     set_badge_a_txt = ft.Text("SET 0", size=11, weight=ft.FontWeight.BOLD, color="#FFFFFF")
     set_badge_b_txt = ft.Text("SET 0", size=11, weight=ft.FontWeight.BOLD, color="#FFFFFF")
-
-    jalan_badge_a = ft.Container(
-        on_click=lambda _: toggle_turn_team("A"),
-        bgcolor="#7F1D1D",
-        border=border_all(1, "#FCA5A5"),
-        padding=pad(8, 3, 8, 3),
-        border_radius=10,
-        visible=True,
-        content=ft.Text("🀄 JALAN", size=10.5, weight=ft.FontWeight.BOLD, color="#FEF08A"),
-    )
-    jalan_badge_b = ft.Container(
-        on_click=lambda _: toggle_turn_team("B"),
-        bgcolor="#1E3A8A",
-        border=border_all(1, "#93C5FD"),
-        padding=pad(8, 3, 8, 3),
-        border_radius=10,
-        visible=False,
-        content=ft.Text("🀄 JALAN", size=10.5, weight=ft.FontWeight.BOLD, color="#FEF08A"),
-    )
 
     crit_badge_a = ft.Container(
         content=ft.Text("🔥 KRITIS ≥85", size=10.5, weight=ft.FontWeight.BOLD, color="#FFFFFF"),
@@ -1558,13 +2101,13 @@ def main(page: ft.Page):
     )
 
     team_a_lbl = ft.Text("TIM MERAH", size=18, weight=ft.FontWeight.W_900, color="#FFFFFF")
-    roster_a_lbl = ft.Text("", size=11, color="#FECACA")
-    score_a_lbl = ft.Text("0", size=92, weight=ft.FontWeight.W_900, color="#FFFFFF")
+    roster_a_lbl = ft.Text("Pemain M1 & Pemain M2", size=11, color="#FECACA")
+    score_a_lbl = ft.Text("0", size=90, weight=ft.FontWeight.W_900, color="#FFFFFF")
     sisa_a_lbl = ft.Text("Sisa 101 poin lagi", size=12, weight=ft.FontWeight.BOLD, color="#FFFFFF")
 
     team_b_lbl = ft.Text("TIM BIRU", size=18, weight=ft.FontWeight.W_900, color="#FFFFFF")
-    roster_b_lbl = ft.Text("", size=11, color="#BFDBFE")
-    score_b_lbl = ft.Text("0", size=92, weight=ft.FontWeight.W_900, color="#FFFFFF")
+    roster_b_lbl = ft.Text("Pemain B1 & Pemain B2", size=11, color="#BFDBFE")
+    score_b_lbl = ft.Text("0", size=90, weight=ft.FontWeight.W_900, color="#FFFFFF")
     sisa_b_lbl = ft.Text("Sisa 101 poin lagi", size=12, weight=ft.FontWeight.BOLD, color="#FFFFFF")
 
     prog_a_fill = ft.Container(height=4, bgcolor="#FFFFFF", border_radius=2, expand=1, visible=False)
@@ -1614,7 +2157,6 @@ def main(page: ft.Page):
                                     padding=pad(9, 3, 9, 3),
                                     border_radius=10,
                                 ),
-                                jalan_badge_a,
                                 crit_badge_a,
                             ],
                         ),
@@ -1672,7 +2214,6 @@ def main(page: ft.Page):
                                     padding=pad(9, 3, 9, 3),
                                     border_radius=10,
                                 ),
-                                jalan_badge_b,
                                 crit_badge_b,
                             ],
                         ),
@@ -1710,15 +2251,24 @@ def main(page: ft.Page):
         content=center_set_txt,
     )
 
+    cards_row = ft.Row(
+        expand=True,
+        spacing=8,
+        vertical_alignment=ft.CrossAxisAlignment.STRETCH,
+        controls=[card_a, card_b],
+    )
+    cards_col = ft.Column(
+        expand=True,
+        spacing=8,
+        visible=False,
+        controls=[card_a, card_b],
+    )
+
     arena_stack = ft.Stack(
         expand=True,
         controls=[
-            ft.Row(
-                expand=True,
-                spacing=8,
-                vertical_alignment=ft.CrossAxisAlignment.STRETCH,
-                controls=[card_a, card_b],
-            ),
+            cards_row,
+            cards_col,
             ft.Container(
                 alignment=ft.alignment.center,
                 content=center_set_pill,
@@ -1739,6 +2289,7 @@ def main(page: ft.Page):
     deck_hint_txt = ft.Text("🎯 TIM MERAH • Ketuk ▲ untuk input poin", size=11.5, color="#94A3B8", weight=ft.FontWeight.BOLD)
     deck_hint_box = ft.GestureDetector(on_tap=toggle_capsule, content=deck_hint_txt)
 
+    new_match_pill, _ = make_pill("+ Laga Baru", open_new_match_dialog, bgcolor="#0F3D3E", color="#5EEAD4", border_color="#0D9488", height=34, px=10, tooltip="Mulai Pertandingan Baru")
     undo_pill, undo_txt = make_pill("↩ (0)", do_undo, bgcolor="#1E293B", color="#E2E8F0", border_color="#334155", height=34, px=11)
     capsule_toggle_pill, capsule_toggle_txt = make_pill(
         "▲",
@@ -1752,20 +2303,21 @@ def main(page: ft.Page):
     )
 
     bottom_row_1 = ft.Row(
+        wrap=True,
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         controls=[
             ft.Row(
+                wrap=True,
                 spacing=6,
                 controls=[sel_a_pill, sel_b_pill, x1_pill, x2_pill, b50_pill, deck_hint_box],
             ),
             ft.Row(
                 spacing=6,
-                controls=[undo_pill, capsule_toggle_pill],
+                controls=[new_match_pill, undo_pill, capsule_toggle_pill],
             ),
         ],
     )
 
-    # Baris 2 dalam Kapsul: Poin cepat (+5 s/d +30) + Beradu + Apollo (Konfirmasi)
     quick_pts_list = [5, 10, 15, 20, 25, 30]
     quick_pt_ctrls = []
     for p_val in quick_pts_list:
@@ -1811,7 +2363,6 @@ def main(page: ft.Page):
         ],
     )
 
-    # Baris 3 dalam Kapsul: Satuan (+1 s/d +13)
     manual_1_13_ctrls = []
     for m_val in range(1, 14):
         mb, mt = make_pill(
@@ -1833,7 +2384,6 @@ def main(page: ft.Page):
         controls=[mb for mb, _ in manual_1_13_ctrls],
     )
 
-    # Baris 4 dalam Kapsul: Ketik Poin Langsung + Kalkulator + 7 Balak + Koreksi + Reset
     typed_pts_tf = ft.TextField(
         hint_text="Ketik poin...",
         width=115,
@@ -1847,8 +2397,6 @@ def main(page: ft.Page):
     )
 
     def submit_typed_pts(e=None):
-        if check_lock():
-            return
         raw = (typed_pts_tf.value or "").strip()
         try:
             v = int(raw)
@@ -1864,6 +2412,7 @@ def main(page: ft.Page):
     typed_pts_tf.on_submit = submit_typed_pts
 
     capsule_row_tools = ft.Row(
+        wrap=True,
         spacing=6,
         controls=[
             typed_pts_tf,
@@ -1898,34 +2447,127 @@ def main(page: ft.Page):
     )
 
     # =========================================================================
-    # SINKRONISASI TAMPILAN UI
+    # SINKRONISASI TAMPILAN UI (OFFICIAL VS CASUAL, HP/DESKTOP & MODE SIANG)
     # =========================================================================
     def refresh_ui():
+        day = state["daylight"]
+        casual = is_casual()
         b_num = state["balak_num"]
         domino_pip_l.value = str(b_num) if b_num > 1 else ("•" if b_num == 1 else "0")
         domino_pip_r.value = str(b_num) if b_num > 1 else ("•" if b_num == 1 else "0")
 
-        top_match_lbl.value = f"{state['table_no']} • {state['stage_name']} • {state['format']} • SET {state['set_no']}"
-        top_round_lbl.value = f"RONDE {state['round_no']} • BALAK {b_num}-{b_num}"
+        # Responsif HP (< 680px vertikal atas-bawah) vs Desktop/Tablet (berdampingan)
+        pw = getattr(page, "width", None) or 1024
+        is_mobile = pw < 680
+        ordered_cards = [card_b, card_a] if state["swap_sides"] else [card_a, card_b]
 
-        lock_pill_txt.value = "🔒" if state["screen_locked"] else "🔓"
-        lock_pill.bgcolor = "#DC2626" if state["screen_locked"] else "#1E293B"
-        lock_pill_txt.color = "#FFFFFF" if state["screen_locked"] else "#94A3B8"
+        if is_mobile:
+            cards_row.visible = False
+            cards_row.controls.clear()
+            cards_col.visible = True
+            cards_col.controls = ordered_cards
+            score_a_lbl.size = 64
+            score_b_lbl.size = 64
+        else:
+            cards_col.visible = False
+            cards_col.controls.clear()
+            cards_row.visible = True
+            cards_row.controls = ordered_cards
+            score_a_lbl.size = 90
+            score_b_lbl.size = 90
+
+        # Mode Siang Putih Bersih vs Mode Malam (Kartu Skor Merah & Biru tetap)
+        page.bgcolor = "#FFFFFF" if day else "#060A12"
+        top_bar.bgcolor = "#FFFFFF" if day else "#0B111E"
+        top_bar.border = border_all(1.5, "#CBD5E1") if day else border_all(1, "#1E293B")
+        top_round_lbl.color = "#0F172A" if day else "#E2E8F0"
+        emblem_badge.bgcolor = "#FFFFFF" if day else "#0F172A"
+
+        # Saklar Profil 🏆 Resmi | ☕ Santai
+        profile_switcher_box.bgcolor = "#F1F5F9" if day else "#0F172A"
+        profile_switcher_box.border = border_all(1, "#CBD5E1") if day else border_all(1, "#334155")
+        prof_official_pill.bgcolor = "#10B981" if not casual else "transparent"
+        prof_official_txt.color = "#052E16" if not casual else ("#475569" if day else "#94A3B8")
+        prof_casual_pill.bgcolor = "#F59E0B" if casual else "transparent"
+        prof_casual_txt.color = "#451A03" if casual else ("#475569" if day else "#94A3B8")
+
+        # Tampilan Khusus Mode Santai vs Mode Resmi
+        timer_group.visible = not casual
+        ba_pill.visible = not casual
+        casual_session_group.visible = casual
+        casual_session_group.bgcolor = "#FFFBEB" if day else "#1C1917"
+        casual_session_txt.color = "#B45309" if day else "#FDE047"
+        casual_session_txt.value = f"☕ SESI: {state['casual_wins_a']} - {state['casual_wins_b']}"
+
+        swap_pill.bgcolor = "#F1F5F9" if day else "#1E293B"
+        swap_pill.border = border_all(1, "#CBD5E1") if day else border_all(1, "#334155")
+        swap_pill_txt.color = "#0F172A" if day else "#E2E8F0"
+        swap_pill_txt.value = "⇄ 🔵 Kiri | 🔴 Kanan" if state["swap_sides"] else "⇄ 🔴 Kiri | 🔵 Kanan"
+
+        timer_group.bgcolor = "#F8FAFC" if day else "#0F172A"
+        timer_group.border = border_all(1, "#CBD5E1") if day else border_all(1, "#1E293B")
+        preset_pill.bgcolor = "#E2E8F0" if day else "#1E293B"
+        preset_pill_txt.color = "#0F172A" if day else "#CBD5E1"
+
+        for hdr_btn in (sanksi_pill, ba_pill, pasal_hdr_pill, setup_pill):
+            hdr_btn.bgcolor = "#F1F5F9" if day else "#1E293B"
+            hdr_btn.border = border_all(1, "#CBD5E1") if day else None
+            hdr_btn.content.color = "#0F172A" if day else hdr_btn.content.color
+
+        theme_pill.bgcolor = "#E2E8F0" if day else "#1E293B"
+        theme_pill_txt.value = "🌙" if day else "☀"
+        theme_pill_txt.color = "#0F172A" if day else "#FDE047"
+
+        center_set_pill.bgcolor = "#FFFFFF" if day else "#111827"
+        center_set_pill.border = border_all(1.5, "#D97706" if day else "#F59E0B")
+        center_set_txt.color = "#B45309" if day else "#FDE047"
+
+        bottom_deck.bgcolor = "#FFFFFF" if day else "#090D16"
+        bottom_deck.border = border_all(1.5, "#CBD5E1") if day else border_all(1, "#1E293B")
+        deck_hint_txt.color = "#334155" if day else "#94A3B8"
+
+        undo_pill.bgcolor = "#F1F5F9" if day else "#1E293B"
+        undo_pill.border = border_all(1, "#CBD5E1") if day else border_all(1, "#334155")
+        undo_txt.color = "#0F172A" if day else "#E2E8F0"
+
+        for mb, mt in manual_1_13_ctrls:
+            mb.bgcolor = "#F1F5F9" if day else "#1E293B"
+            mb.border = border_all(1, "#CBD5E1") if day else border_all(1, "#334155")
+            mt.color = "#0F172A" if day else "#E2E8F0"
+
+        typed_pts_tf.bgcolor = "#FFFFFF" if day else "#0F172A"
+        typed_pts_tf.color = "#0F172A" if day else "#FFFFFF"
+
+        if casual:
+            if state["match_over"]:
+                live_status_txt.value = f"✓ LAGA SANTAI SELESAI • SET {state['sets_a']}-{state['sets_b']}"
+                live_status_txt.color = "#D97706" if day else "#FDE047"
+            else:
+                live_status_txt.value = f"☕ MODE SANTAI • TARGET 101 • SET {state['set_no']} R{state['round_no']}"
+                live_status_txt.color = "#D97706" if day else "#FBBF24"
+        else:
+            if state["match_over"]:
+                live_status_txt.value = f"✓ MATCH SELESAI • {state['table_no']} • {state['format']}"
+                live_status_txt.color = "#D97706" if day else "#FDE047"
+            else:
+                live_status_txt.value = f"● LIVE — SET {state['set_no']} — RONDE {state['round_no']} ({state['table_no']} • {state['format']})"
+                live_status_txt.color = "#059669" if day else "#10B981"
+
+        top_round_lbl.value = f"BALAK {b_num}-{b_num}"
+        autosave_lbl.value = f"✓ Tersimpan {state['last_saved']}" if state["last_saved"] else "✓ Siap"
+        autosave_lbl.color = "#0284C7" if day else "#38BDF8"
 
         preset_pill_txt.value = f"{state['timer_preset']}s" if state["timer_preset"] < 60 else f"{state['timer_preset'] // 60}m"
         run_timer_txt.value = f"⏸ {state['timer_sec']}s" if state["timer_running"] else f"▶ {state['timer_sec']}s"
         run_timer_pill.bgcolor = "#F59E0B" if state["timer_running"] else "#22C55E"
 
         sound_pill_txt.value = "🔊" if state["sound_on"] else "🔇"
-        sound_pill.bgcolor = "#10B981" if state["sound_on"] else "#475569"
-        theme_pill_txt.value = "🌙" if state["daylight"] else "☀"
+        sound_pill.bgcolor = "#10B981" if state["sound_on"] else ("#CBD5E1" if day else "#475569")
 
         set_badge_a_txt.value = f"SET {state['sets_a']}"
         set_badge_b_txt.value = f"SET {state['sets_b']}"
         center_set_txt.value = f"🏆 SET {state['sets_a']} - {state['sets_b']}"
 
-        jalan_badge_a.visible = state["turn_team"] == "A"
-        jalan_badge_b.visible = state["turn_team"] == "B"
         crit_badge_a.visible = state["score_a"] >= 85
         crit_badge_b.visible = state["score_b"] >= 85
 
@@ -1957,32 +2599,35 @@ def main(page: ft.Page):
         prog_b_rest.expand = max(1, 100 - pct_b)
 
         is_a = state["active_team"] == "A"
-        card_a.border = border_all(2.5, "#FFFFFF") if is_a else border_all(1.5, "#7F1D1D")
-        card_b.border = border_all(2.5, "#FFFFFF") if not is_a else border_all(1.5, "#1E40AF")
+        card_a.border = border_all(2.5, "#FFFFFF" if not day else "#FACC15") if is_a else border_all(1.5, "#7F1D1D")
+        card_b.border = border_all(2.5, "#FFFFFF" if not day else "#FACC15") if not is_a else border_all(1.5, "#1E40AF")
         aktif_badge_a.visible = is_a
         aktif_badge_b.visible = not is_a
 
+        inactive_pill_bg = "#F1F5F9" if day else "#111827"
+        inactive_pill_fg = "#334155" if day else "#94A3B8"
+
         sel_a_txt.value = f"✓ {state['team_a']}" if is_a else state["team_a"]
-        sel_a_pill.bgcolor = "#EF4444" if is_a else "#111827"
-        sel_a_txt.color = "#FFFFFF" if is_a else "#94A3B8"
+        sel_a_pill.bgcolor = "#EF4444" if is_a else inactive_pill_bg
+        sel_a_txt.color = "#FFFFFF" if is_a else inactive_pill_fg
 
         sel_b_txt.value = f"✓ {state['team_b']}" if not is_a else state["team_b"]
-        sel_b_pill.bgcolor = "#2563EB" if not is_a else "#111827"
-        sel_b_txt.color = "#FFFFFF" if not is_a else "#94A3B8"
+        sel_b_pill.bgcolor = "#2563EB" if not is_a else inactive_pill_bg
+        sel_b_txt.color = "#FFFFFF" if not is_a else inactive_pill_fg
 
         q_bg = "#EF4444" if is_a else "#2563EB"
         for qb, qt in quick_pt_ctrls:
             qb.bgcolor = q_bg
             qt.color = "#FFFFFF"
 
-        x1_pill.bgcolor = "#10B981" if not state["x2_mode"] else "#111827"
-        x1_txt.color = "#052E16" if not state["x2_mode"] else "#64748B"
+        x1_pill.bgcolor = "#10B981" if not state["x2_mode"] else inactive_pill_bg
+        x1_txt.color = "#052E16" if not state["x2_mode"] else inactive_pill_fg
 
-        x2_pill.bgcolor = "#F59E0B" if state["x2_mode"] else "#111827"
-        x2_txt.color = "#0F172A" if state["x2_mode"] else "#CBD5E1"
+        x2_pill.bgcolor = "#F59E0B" if state["x2_mode"] else inactive_pill_bg
+        x2_txt.color = "#0F172A" if state["x2_mode"] else inactive_pill_fg
 
-        b50_pill.bgcolor = "#059669" if state["balak50_mode"] else "#111827"
-        b50_txt.color = "#FFFFFF" if state["balak50_mode"] else "#CBD5E1"
+        b50_pill.bgcolor = "#059669" if state["balak50_mode"] else inactive_pill_bg
+        b50_txt.color = "#FFFFFF" if state["balak50_mode"] else inactive_pill_fg
 
         is_open = state["capsule_open"]
         capsule_drawer.visible = is_open
@@ -2000,6 +2645,8 @@ def main(page: ft.Page):
 
         page.update()
 
+    page.on_resize = lambda _: refresh_ui()
+
     page.add(
         ft.Column(
             expand=True,
@@ -2013,7 +2660,9 @@ def main(page: ft.Page):
     )
 
     add_log("Papan Skor Resmi ORADO Domino 101 siap.")
+    persist_state()
     refresh_ui()
+    send_bridge("check_recovery", {})
 
     if hasattr(page, "run_task"):
         page.run_task(timer_worker)
