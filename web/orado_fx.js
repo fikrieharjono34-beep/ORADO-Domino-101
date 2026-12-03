@@ -2,6 +2,8 @@
   if (window.__oradoEngineInitialized) return;
   window.__oradoEngineInitialized = true;
 
+  console.log("[ORADO FX] LOADED");
+
   var BASE_TITLE = "ORADO Domino 101";
   var STORAGE_KEY = "ORADO_DOMINO_101_AUTOSAVE_V1";
   var state = {
@@ -20,14 +22,19 @@
   function ensureAudio() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
+      if (!AC) {
+        console.warn("[ORADO AUDIO] AudioContext tidak didukung");
+        return null;
+      }
       if (!state.audioCtx) state.audioCtx = new AC();
       if (state.audioCtx.state === "suspended") state.audioCtx.resume();
       state.soundUnlocked = true;
+      console.log("[ORADO AUDIO STATE]", state.audioCtx ? state.audioCtx.state : "NO AUDIO CTX");
       var badge = document.getElementById("orado-sound-unlock");
       if (badge) badge.style.display = "none";
       return state.audioCtx;
     } catch (e) {
+      console.error("[ORADO AUDIO ERROR]", e);
       return null;
     }
   }
@@ -48,10 +55,13 @@
       gain.connect(ctx.destination);
       osc.start(t0);
       osc.stop(t0 + (dur || 0.14) + 0.02);
-    } catch (e) {}
+    } catch (e) {
+      console.error("[ORADO AUDIO ERROR]", e);
+    }
   }
 
   function playSfx(key) {
+    console.log("[ORADO SFX]", key);
     ensureAudio();
     if (key === "click") {
       tone(680, 0.055, "sine", 0.18, 0);
@@ -118,6 +128,7 @@
   };
 
   function speakVoice(key) {
+    console.log("[ORADO VOICE]", key);
     try {
       if (!("speechSynthesis" in window)) return;
       var text = VOICE_MAP[key];
@@ -136,7 +147,9 @@
         }
       }
       window.speechSynthesis.speak(u);
-    } catch (e) {}
+    } catch (e) {
+      console.error("[ORADO AUDIO ERROR]", e);
+    }
   }
 
   // Canvas Efek Petir & Partikel 60fps
@@ -229,14 +242,18 @@
   try {
     var rawSaved = localStorage.getItem(STORAGE_KEY);
     if (rawSaved) initialSavedSnapshot = JSON.parse(rawSaved);
-  } catch (e) {}
+  } catch (e) {
+    console.error("[ORADO AUDIO ERROR]", e);
+  }
 
   function saveToLocalStorage(st) {
     if (!st) return;
     state.latestState = st;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-    } catch (e) {}
+    } catch (e) {
+      console.error("[ORADO AUDIO ERROR]", e);
+    }
   }
 
   function showRecoveryModalIfNeeded() {
@@ -477,6 +494,7 @@
   }
 
   window.oradoBridge = function (msg) {
+    console.log("[ORADO BRIDGE]", msg);
     if (!msg || typeof msg !== "object") return;
     if (typeof msg.seq === "number" && msg.seq === state.lastSeq) return;
     if (typeof msg.seq === "number") state.lastSeq = msg.seq;
@@ -540,6 +558,8 @@
     }
   };
 
+  console.log("[ORADO FX] bridge =", typeof window.oradoBridge);
+
   function checkTitleCommand() {
     try {
       var t = document.title || "";
@@ -549,6 +569,7 @@
         window.oradoBridge(JSON.parse(jsonStr));
       }
     } catch (e) {
+      console.error("[ORADO AUDIO ERROR]", e);
       document.title = BASE_TITLE;
     }
   }
