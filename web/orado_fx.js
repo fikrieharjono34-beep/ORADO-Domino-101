@@ -1,545 +1,308 @@
 (function () {
-  "use strict";
+  if (window.__oradoEngineInitialized) return;
+  window.__oradoEngineInitialized = true;
 
-  var audioCtx = null;
-  var wakeLockSentinel = null;
-  var lastSeq = 0;
+  var state = {
+    audioCtx: null,
+    soundUnlocked: false,
+    lastSeq: -1,
+    archive: [],
+    daylight: false
+  };
 
-  var canvas = document.createElement("canvas");
-  canvas.id = "orado-fx-canvas";
-  canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;";
-
-  var unlockBtn = document.createElement("button");
-  unlockBtn.id = "orado-audio-unlock";
-  unlockBtn.type = "button";
-  unlockBtn.textContent = "🔊 Ketuk Aktifkan Suara Wasit";
-  unlockBtn.style.cssText =
-    "position:fixed;top:44px;right:12px;z-index:10000;background:rgba(15,23,42,0.92);" +
-    "color:#FDE047;border:1px solid rgba(253,224,71,0.7);border-radius:999px;padding:5px 12px;" +
-    "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11px;" +
-    "font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.5);";
-
-  function mountOverlay() {
-    if (document.body) {
-      if (!document.getElementById("orado-fx-canvas")) document.body.appendChild(canvas);
-      if (!document.getElementById("orado-audio-unlock")) document.body.appendChild(unlockBtn);
-      resizeFx();
-    } else {
-      window.addEventListener("DOMContentLoaded", mountOverlay);
+  function ensureAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!state.audioCtx) state.audioCtx = new AC();
+      if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+      state.soundUnlocked = true;
+      var badge = document.getElementById("orado-sound-unlock");
+      if (badge) badge.style.display = "none";
+      return state.audioCtx;
+    } catch (e) {
+      return null;
     }
   }
-  mountOverlay();
 
-  function getAudioCtx() {
-    try {
-      if (!audioCtx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(function () {});
-      }
-    } catch (e) {}
-    return audioCtx;
-  }
-
-  function unlockMedia() {
-    var ctx = getAudioCtx();
-    unlockBtn.style.display = "none";
-    if (ctx) {
-      try {
-        var buf = ctx.createBuffer(1, 220, ctx.sampleRate || 22050);
-        var src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(ctx.destination);
-        src.start(0);
-      } catch (e) {}
-    }
-    try {
-      if (window.speechSynthesis) {
-        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-        window.speechSynthesis.getVoices();
-      }
-    } catch (e) {}
-  }
-
-  unlockBtn.addEventListener("click", function (ev) {
-    ev.stopPropagation();
-    unlockMedia();
-    playSfx("sfx_big_score");
-    playVoice("skor_besar");
-  });
-
-  ["pointerdown", "touchstart", "mousedown", "click"].forEach(function (evt) {
-    window.addEventListener(evt, unlockMedia, { passive: true, capture: true });
-  });
-
-  function playTone(freq, dur, wave, vol, delay, endFreq) {
-    var ctx = getAudioCtx();
+  function tone(freq, dur, type, vol, delay) {
+    var ctx = ensureAudio();
     if (!ctx) return;
     try {
       var t0 = ctx.currentTime + (delay || 0);
       var osc = ctx.createOscillator();
       var gain = ctx.createGain();
-      osc.type = wave || "triangle";
+      osc.type = type || "triangle";
       osc.frequency.setValueAtTime(freq, t0);
-      if (endFreq && endFreq > 0) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
-      }
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(vol || 0.25, t0 + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.22, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + (dur || 0.14));
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t0);
-      osc.stop(t0 + dur + 0.03);
+      osc.stop(t0 + (dur || 0.14) + 0.02);
     } catch (e) {}
   }
 
   function playSfx(key) {
-    switch (key) {
-      case "click":
-        playTone(860, 0.045, "triangle", 0.18, 0, 560);
-        break;
-      case "beep":
-        playTone(1046.5, 0.08, "sine", 0.22, 0);
-        playTone(1318.5, 0.1, "sine", 0.22, 0.09);
-        break;
-      case "tick_321":
-        playTone(987.77, 0.08, "square", 0.18, 0, 740);
-        break;
-      case "sfx_score_pop":
-        playTone(523.25, 0.1, "triangle", 0.25, 0);
-        playTone(783.99, 0.16, "triangle", 0.28, 0.09);
-        break;
-      case "sfx_big_score":
-        playTone(523.25, 0.12, "triangle", 0.28, 0);
-        playTone(659.25, 0.12, "triangle", 0.28, 0.1);
-        playTone(783.99, 0.12, "triangle", 0.3, 0.2);
-        playTone(1046.5, 0.28, "sawtooth", 0.24, 0.3);
-        break;
-      case "sfx_combo":
-        playTone(659.25, 0.09, "sine", 0.24, 0);
-        playTone(987.77, 0.14, "triangle", 0.26, 0.08);
-        break;
-      case "sfx_beradu":
-        playTone(220, 0.18, "sawtooth", 0.25, 0, 110);
-        playTone(880, 0.16, "square", 0.2, 0.14, 440);
-        break;
-      case "sfx_apollo":
-        playTone(440, 0.14, "sawtooth", 0.25, 0);
-        playTone(659.25, 0.14, "sawtooth", 0.25, 0.12);
-        playTone(880, 0.16, "triangle", 0.28, 0.24);
-        playTone(1318.5, 0.35, "triangle", 0.3, 0.38);
-        break;
-      case "sfx_7balak":
-        playTone(587.33, 0.11, "triangle", 0.26, 0);
-        playTone(880, 0.11, "triangle", 0.26, 0.1);
-        playTone(1174.66, 0.28, "sine", 0.3, 0.2);
-        break;
-      case "sfx_whistle":
-        playTone(2480, 0.14, "sine", 0.26, 0, 2680);
-        playTone(2480, 0.18, "sine", 0.26, 0.18, 2300);
-        break;
-      case "intro":
-        playTone(392.0, 0.12, "triangle", 0.24, 0);
-        playTone(523.25, 0.12, "triangle", 0.26, 0.12);
-        playTone(659.25, 0.22, "triangle", 0.28, 0.24);
-        break;
-      default:
-        playTone(700, 0.08, "triangle", 0.2, 0);
+    ensureAudio();
+    if (key === "click") {
+      tone(680, 0.055, "sine", 0.16, 0);
+    } else if (key === "beep") {
+      tone(880, 0.09, "triangle", 0.22, 0);
+    } else if (key === "tick_321") {
+      tone(980, 0.08, "square", 0.2, 0);
+    } else if (key === "sfx_score_pop") {
+      tone(523.25, 0.11, "triangle", 0.24, 0);
+      tone(783.99, 0.16, "triangle", 0.26, 0.07);
+    } else if (key === "sfx_big_score") {
+      tone(523.25, 0.12, "sawtooth", 0.22, 0);
+      tone(659.25, 0.12, "sawtooth", 0.22, 0.08);
+      tone(783.99, 0.14, "sawtooth", 0.24, 0.16);
+      tone(1046.5, 0.28, "triangle", 0.28, 0.24);
+    } else if (key === "sfx_combo") {
+      tone(620, 0.09, "triangle", 0.22, 0);
+      tone(930, 0.14, "triangle", 0.24, 0.06);
+    } else if (key === "sfx_whistle") {
+      tone(2750, 0.22, "sine", 0.24, 0);
+      tone(2880, 0.26, "sine", 0.24, 0.25);
+    } else if (key === "sfx_beradu") {
+      tone(180, 0.18, "sawtooth", 0.28, 0);
+      tone(110, 0.26, "square", 0.28, 0.08);
+    } else if (key === "sfx_apollo" || key === "sfx_7balak") {
+      tone(392, 0.14, "sawtooth", 0.24, 0);
+      tone(523.25, 0.14, "sawtooth", 0.24, 0.1);
+      tone(659.25, 0.14, "sawtooth", 0.24, 0.2);
+      tone(1046.5, 0.45, "triangle", 0.3, 0.3);
+    } else {
+      tone(587.33, 0.12, "triangle", 0.2, 0);
+      tone(880, 0.18, "triangle", 0.22, 0.09);
     }
   }
 
-  var VOICE_LINES = {
+  var VOICE_MAP = {
+    skor_besar: "Poin besar masuk!",
+    kritis: "Perhatian, skor kritis delapan puluh lima!",
+    menang_set: "Set selesai! Pemenang set telah dikunci.",
+    menang_laga: "Pertandingan selesai! Selamat kepada tim pemenang.",
+    beradu: "Batu beradu! Silakan hitung sisa mata kedua tim.",
+    beradu_menang: "Pemanggil menang adu batu!",
+    beradu_kalah: "Pemanggil kalah adu batu! Poin lawan dikali dua.",
+    beradu_seri: "Adu batu seri! Poin masuk ke tim lawan.",
     "2x": "Mode dua kali ujung aktif.",
-    "balak50": "Bonus balak lima puluh aktif.",
-    "kritis": "Perhatian! Skor kritis di atas delapan puluh lima.",
-    "skor_besar": "Poin besar masuk!",
-    "menang_set": "Set selesai! Selamat kepada pemenang set.",
-    "menang_laga": "Pertandingan selesai! Juara telah ditentukan.",
-    "beradu": "Batu beradu dimulai!",
-    "beradu_menang": "Pemanggil menang adu! Total semua batu masuk.",
-    "beradu_kalah": "Pemanggil kalah adu! Penalti dua kali lipat ke lawan.",
-    "beradu_seri": "Batu beradu seri! Poin masuk ke lawan.",
-    "apollo": "Apollo! Dua set langsung!",
+    balak50: "Bonus lima puluh balak aktif.",
+    apollo: "Apollo! Kemenangan mutlak dua set langsung!",
     "7balak": "Tujuh balak! Kunci seratus satu poin!",
-    "ringan": "Peringatan pelanggaran ringan.",
-    "penalti_11": "Penalti sebelas poin untuk lawan.",
-    "penalti_25": "Penalti dua puluh lima poin untuk lawan.",
-    "pass_palsu_50": "Pass palsu! Penalti lima puluh poin untuk lawan.",
-    "pass_palsu_kalah": "Pass palsu berat! Lawan memenangkan set.",
-    "wo": "Walkover! Lawan memenangkan pertandingan.",
-    "10_detik": "Sepuluh detik lagi.",
-    "waktu_habis": "Waktu habis!",
-    "balak_0": "Pembuka balak kosong kosong.",
-    "balak_1": "Pembuka balak satu satu.",
-    "balak_2": "Pembuka balak dua dua.",
-    "balak_3": "Pembuka balak tiga tiga.",
-    "balak_4": "Pembuka balak empat empat.",
-    "balak_5": "Pembuka balak lima lima.",
-    "balak_6": "Pembuka balak enam enam."
+    ringan: "Peringatan ringan dari wasit.",
+    penalti_11: "Penalti sebelas poin untuk lawan.",
+    penalti_25: "Penalti dua puluh lima poin untuk lawan.",
+    pass_palsu_50: "Pass palsu! Penalti lima puluh poin untuk lawan.",
+    pass_palsu_kalah: "Pass palsu berat! Tim dinyatakan kalah set.",
+    wo: "Walkover! Pertandingan dimenangkan tim lawan.",
+    "10_detik": "Sisa waktu sepuluh detik.",
+    waktu_habis: "Waktu giliran habis!",
+    balak_0: "Pembuka balak kosong kosong.",
+    balak_1: "Pembuka balak satu satu.",
+    balak_2: "Pembuka balak dua dua.",
+    balak_3: "Pembuka balak tiga tiga.",
+    balak_4: "Pembuka balak empat empat.",
+    balak_5: "Pembuka balak lima lima.",
+    balak_6: "Pembuka balak enam enam."
   };
 
-  function playVoice(key) {
-    var txt = VOICE_LINES[key] || String(key || "");
-    if (!txt || !window.speechSynthesis) return;
+  function speakVoice(key) {
     try {
-      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      if (!("speechSynthesis" in window)) return;
+      var text = VOICE_MAP[key];
+      if (!text) return;
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(txt);
-      var vs = window.speechSynthesis.getVoices() || [];
-      for (var i = 0; i < vs.length; i++) {
-        var lang = (vs[i].lang || "").toLowerCase();
-        if (lang.indexOf("id") === 0 || lang.indexOf("in-") === 0) {
-          u.voice = vs[i];
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "id-ID";
+      u.rate = 1.06;
+      u.pitch = 1.02;
+      u.volume = 1.0;
+      var voices = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < voices.length; i++) {
+        if ((voices[i].lang || "").toLowerCase().indexOf("id") !== -1) {
+          u.voice = voices[i];
           break;
         }
       }
-      u.lang = "id-ID";
-      u.rate = 1.02;
-      u.volume = 1.0;
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
 
-  var fxCtx = canvas.getContext("2d");
+  // Canvas Efek Petir & Partikel 60fps
+  var canvas = document.createElement("canvas");
+  canvas.id = "orado-fx-canvas";
+  canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9998;";
+  document.body.appendChild(canvas);
+  var ctx2d = canvas.getContext("2d");
   var particles = [];
   var bolts = [];
-  var animRunning = false;
 
-  function resizeFx() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = window.innerWidth || 1000;
-    var h = window.innerHeight || 600;
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
-    if (fxCtx) fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
   }
-  window.addEventListener("resize", resizeFx);
-
-  function buildBoltPts(x0, y0, x1, y1, disp, depth) {
-    var pts = [{ x: x0, y: y0 }, { x: x1, y: y1 }];
-    for (var d = 0; d < depth; d++) {
-      var next = [pts[0]];
-      for (var i = 0; i < pts.length - 1; i++) {
-        var a = pts[i], b = pts[i + 1];
-        next.push({
-          x: (a.x + b.x) * 0.5 + (Math.random() * 2 - 1) * disp,
-          y: (a.y + b.y) * 0.5 + (Math.random() * 2 - 1) * disp * 0.35
-        });
-        next.push(b);
-      }
-      pts = next;
-      disp *= 0.52;
-    }
-    return pts;
-  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
 
   function spawnLightning(side) {
-    var w = window.innerWidth || 1000;
-    var h = window.innerHeight || 600;
-    var cx = side === "left" ? w * 0.25 : (side === "right" ? w * 0.75 : w * 0.5);
-    var sx = cx + (Math.random() * 40 - 20);
-    var ex = cx + (Math.random() * 30 - 15);
-    var ey = h * 0.88;
-    var mainPts = buildBoltPts(sx, h * 0.08, ex, ey, 42, 5);
-    var branches = [];
-    [0.3, 0.6].forEach(function (r, idx) {
-      var node = mainPts[Math.min(mainPts.length - 1, Math.floor(mainPts.length * r))];
-      var dir = idx % 2 === 0 ? -1 : 1;
-      branches.push(buildBoltPts(node.x, node.y, node.x + dir * (65 + Math.random() * 85), Math.min(h * 0.94, node.y + 85), 20, 4));
-    });
-    bolts.push({ main: mainPts, branches: branches, life: 1.0 });
-    for (var s = 0; s < 30; s++) {
+    var xBase = side === "left" ? canvas.width * 0.25 : (side === "right" ? canvas.width * 0.75 : canvas.width * 0.5);
+    var pts = [{ x: xBase, y: 0 }];
+    var curX = xBase;
+    var curY = 0;
+    while (curY < canvas.height * 0.85) {
+      curY += 35 + Math.random() * 45;
+      curX += (Math.random() - 0.5) * 90;
+      pts.push({ x: curX, y: curY });
+    }
+    bolts.push({ pts: pts, life: 1.0 });
+  }
+
+  function spawnParticles(side, color, count) {
+    var cx = side === "left" ? canvas.width * 0.25 : (side === "right" ? canvas.width * 0.75 : canvas.width * 0.5);
+    var cy = canvas.height * 0.45;
+    for (var i = 0; i < (count || 36); i++) {
       var ang = Math.random() * Math.PI * 2;
-      var spd = 2.0 + Math.random() * 6.5;
+      var spd = 2 + Math.random() * 8;
       particles.push({
-        kind: "spark", x: cx + (Math.random() * 140 - 70), y: h * 0.5 + (Math.random() * 160 - 80),
-        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.5,
-        size: 2.5 + Math.random() * 2.5,
-        color: s % 2 === 0 ? "#F87171" : "#60A5FA",
-        alpha: 1.0, decay: 0.024
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 2,
+        r: 2.5 + Math.random() * 4,
+        color: color || "#FDE047",
+        life: 1.0
       });
     }
-    startLoop();
-  }
-
-  function spawnFx(fxName, side) {
-    var w = window.innerWidth || 1000;
-    var h = window.innerHeight || 600;
-    var cx = side === "left" ? w * 0.25 : (side === "right" ? w * 0.75 : w * 0.5);
-    var cy = h * 0.48;
-    var colors = ["#FDE047", "#38BDF8", "#10B981", "#EF4444", "#A855F7", "#F97316", "#FFFFFF"];
-
-    if (fxName === "confetti_grand" || fxName === "confetti_set") {
-      var cnt = fxName === "confetti_grand" ? 95 : 50;
-      for (var i = 0; i < cnt; i++) {
-        var a = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.4;
-        var sp = 4 + Math.random() * 10;
-        particles.push({
-          kind: "confetti", x: cx + (Math.random() - 0.5) * 120, y: h * 0.55,
-          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 3.5,
-          w: 7 + Math.random() * 6, h: 5 + Math.random() * 5,
-          rot: Math.random() * 6.28, vRot: (Math.random() - 0.5) * 0.24,
-          color: colors[i % colors.length], alpha: 1.0, decay: 0.012
-        });
-      }
-    } else if (fxName === "beradu_clash") {
-      for (var b = 0; b < 34; b++) {
-        var aB = Math.random() * Math.PI * 2;
-        var spB = 2 + Math.random() * 6;
-        particles.push({
-          kind: "spark", x: w * 0.5 + (Math.random() - 0.5) * 180, y: h * 0.48 + (Math.random() - 0.5) * 180,
-          vx: Math.cos(aB) * spB, vy: Math.sin(aB) * spB,
-          size: 3 + Math.random() * 2.5,
-          color: b % 2 === 0 ? "#EF4444" : "#3B82F6",
-          alpha: 1.0, decay: 0.02
-        });
-      }
-    } else {
-      for (var j = 0; j < 28; j++) {
-        var a2 = (j / 28) * Math.PI * 2;
-        var sp2 = 2.5 + Math.random() * 6;
-        particles.push({
-          kind: "spark", x: cx, y: cy,
-          vx: Math.cos(a2) * sp2, vy: Math.sin(a2) * sp2,
-          size: 3 + Math.random() * 3.5,
-          color: colors[j % colors.length], alpha: 1.0, decay: 0.022
-        });
-      }
-    }
-    startLoop();
-  }
-
-  function drawBoltLine(pts, w1, w2, w3, alpha) {
-    if (!fxCtx || !pts || pts.length < 2) return;
-    fxCtx.save();
-    fxCtx.lineCap = "round";
-    fxCtx.lineJoin = "round";
-    fxCtx.globalAlpha = Math.max(0, alpha);
-    fxCtx.beginPath();
-    fxCtx.moveTo(pts[0].x, pts[0].y);
-    for (var i = 1; i < pts.length; i++) fxCtx.lineTo(pts[i].x, pts[i].y);
-    fxCtx.strokeStyle = "rgba(37, 99, 235, 0.55)";
-    fxCtx.lineWidth = w1;
-    fxCtx.stroke();
-    fxCtx.strokeStyle = "rgba(56, 189, 248, 0.95)";
-    fxCtx.lineWidth = w2;
-    fxCtx.stroke();
-    fxCtx.strokeStyle = "#FFFFFF";
-    fxCtx.lineWidth = w3;
-    fxCtx.stroke();
-    fxCtx.restore();
   }
 
   function tickFx() {
-    if (!fxCtx) { animRunning = false; return; }
-    var w = window.innerWidth || 1000;
-    var h = window.innerHeight || 600;
-    fxCtx.clearRect(0, 0, w, h);
-
-    for (var b = bolts.length - 1; b >= 0; b--) {
-      var blt = bolts[b];
-      drawBoltLine(blt.main, 16, 7, 2.5, blt.life);
-      for (var br = 0; br < blt.branches.length; br++) {
-        drawBoltLine(blt.branches[br], 8, 3.5, 1.3, blt.life * 0.9);
-      }
-      blt.life -= 0.055;
-      if (blt.life <= 0) bolts.splice(b, 1);
+    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+    for (var i = bolts.length - 1; i >= 0; i--) {
+      var b = bolts[i];
+      ctx2d.save();
+      ctx2d.strokeStyle = "rgba(125, 211, 252, " + b.life + ")";
+      ctx2d.shadowColor = "#38BDF8";
+      ctx2d.shadowBlur = 18;
+      ctx2d.lineWidth = 3.5;
+      ctx2d.beginPath();
+      ctx2d.moveTo(b.pts[0].x, b.pts[0].y);
+      for (var j = 1; j < b.pts.length; j++) ctx2d.lineTo(b.pts[j].x, b.pts[j].y);
+      ctx2d.stroke();
+      ctx2d.restore();
+      b.life -= 0.07;
+      if (b.life <= 0) bolts.splice(i, 1);
     }
-
-    for (var p = particles.length - 1; p >= 0; p--) {
-      var pt = particles[p];
-      pt.x += pt.vx;
-      pt.y += pt.vy;
-      if (pt.kind === "confetti") {
-        pt.vy += 0.22;
-        pt.rot += pt.vRot;
-        fxCtx.save();
-        fxCtx.globalAlpha = Math.max(0, pt.alpha);
-        fxCtx.translate(pt.x, pt.y);
-        fxCtx.rotate(pt.rot);
-        fxCtx.fillStyle = pt.color;
-        fxCtx.fillRect(-pt.w * 0.5, -pt.h * 0.5, pt.w, pt.h);
-        fxCtx.restore();
-      } else {
-        pt.vy += 0.06;
-        fxCtx.save();
-        fxCtx.globalAlpha = Math.max(0, pt.alpha);
-        fxCtx.fillStyle = pt.color;
-        fxCtx.beginPath();
-        fxCtx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-        fxCtx.fill();
-        fxCtx.restore();
-      }
-      pt.alpha -= pt.decay;
-      if (pt.alpha <= 0 || pt.y > h + 40) particles.splice(p, 1);
+    for (var k = particles.length - 1; k >= 0; k--) {
+      var p = particles[k];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.18;
+      p.life -= 0.022;
+      ctx2d.save();
+      ctx2d.globalAlpha = Math.max(0, p.life);
+      ctx2d.fillStyle = p.color;
+      ctx2d.beginPath();
+      ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.restore();
+      if (p.life <= 0) particles.splice(k, 1);
     }
-
-    if (bolts.length > 0 || particles.length > 0) requestAnimationFrame(tickFx);
-    else { animRunning = false; fxCtx.clearRect(0, 0, w, h); }
+    requestAnimationFrame(tickFx);
   }
+  requestAnimationFrame(tickFx);
 
-  function startLoop() {
-    if (!animRunning) { animRunning = true; requestAnimationFrame(tickFx); }
-  }
-
-  function escHtml(s) {
-    return String(s || "").replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
-  function openPdfA4Report(d) {
-    var setsHtml = (d.set_summary && d.set_summary.length)
-      ? d.set_summary.map(function (row) { return "<li>" + escHtml(row) + "</li>"; }).join("")
-      : "<li>Belum ada set selesai.</li>";
-    var logsHtml = (d.logs && d.logs.length)
-      ? d.logs.map(function (row) { return "<div>" + escHtml(row) + "</div>"; }).join("")
-      : "<div>-</div>";
-    var rosterA = d.match_mode === "2V2" ? (escHtml(d.player_a1) + " &amp; " + escHtml(d.player_a2)) : escHtml(d.player_a1);
-    var rosterB = d.match_mode === "2V2" ? (escHtml(d.player_b1) + " &amp; " + escHtml(d.player_b2)) : escHtml(d.player_b1);
-
-    var html = [
-      "<!DOCTYPE html><html lang='id'><head><meta charset='UTF-8'>",
-      "<title>Berita Acara ORADO - " + escHtml(d.table_no) + "</title>",
-      "<style>",
-      "@page { size: A4 portrait; margin: 16mm; }",
-      "body { font-family: Arial, Helvetica, sans-serif; color: #0F172A; margin: 0; padding: 16px; }",
-      ".kop { border-bottom: 3px double #0F172A; padding-bottom: 10px; margin-bottom: 14px; text-align: center; }",
-      ".kop h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }",
-      ".kop h2 { margin: 4px 0 0; font-size: 14px; font-weight: normal; }",
-      ".meta { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 12px; }",
-      ".meta td { padding: 4px 6px; }",
-      ".score-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 13px; }",
-      ".score-table th, .score-table td { border: 1px solid #334155; padding: 8px; text-align: center; }",
-      ".score-table th { background: #E2E8F0; }",
-      ".box { border: 1px solid #94A3B8; padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 11.5px; }",
-      ".logs { font-family: monospace; font-size: 10.5px; max-height: 280px; overflow: hidden; line-height: 1.45; }",
-      ".signs { width: 100%; border-collapse: collapse; margin-top: 24px; text-align: center; font-size: 12px; }",
-      ".signs td { width: 33.3%; padding: 8px; vertical-align: top; }",
-      ".sig-space { height: 54px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #059669; }",
-      "</style></head><body>",
-      "<div class='kop'><h1>ORGANISASI DOMINO INDONESIA (ORADO)</h1><h2>BERITA ACARA HASIL PERTANDINGAN RESMI</h2></div>",
-      "<table class='meta'>",
-      "<tr><td><b>Turnamen:</b> " + escHtml(d.event_name) + "</td><td><b>Waktu Cetak:</b> " + escHtml(d.timestamp) + "</td></tr>",
-      "<tr><td><b>Meja / Babak:</b> " + escHtml(d.table_no) + " • " + escHtml(d.stage_name) + "</td><td><b>Kategori / Format:</b> " + escHtml(d.match_mode) + " • " + escHtml(d.format) + "</td></tr>",
-      "</table>",
-      "<table class='score-table'>",
-      "<tr><th>SUDUT</th><th>NAMA TIM / PASANGAN</th><th>PEMAIN</th><th>SET</th><th>POIN AKHIR</th></tr>",
-      "<tr><td><b>MERAH</b></td><td>" + escHtml(d.team_a) + "</td><td>" + rosterA + "</td><td><b>" + escHtml(d.sets_a) + "</b></td><td><b>" + escHtml(d.score_a) + "</b></td></tr>",
-      "<tr><td><b>BIRU</b></td><td>" + escHtml(d.team_b) + "</td><td>" + rosterB + "</td><td><b>" + escHtml(d.sets_b) + "</b></td><td><b>" + escHtml(d.score_b) + "</b></td></tr>",
-      "</table>",
-      "<div class='box'><b>STATUS KEPUTUSAN:</b> " + escHtml(d.status_label) + "<br><br><b>REKAPITULASI PER SET:</b><ul>" + setsHtml + "</ul></div>",
-      "<div class='box'><b>KRONOLOGI PERTANDINGAN:</b><div class='logs'>" + logsHtml + "</div></div>",
-      "<table class='signs'><tr>",
-      "<td>Kapten / Perwakilan Merah<div class='sig-space'>[" + escHtml(d.red_dec) + "]</div><u>" + escHtml(d.red_name) + "</u></td>",
-      "<td>Wasit Utama Pertandingan<div class='sig-space'>[" + escHtml(d.ref_dec) + "]</div><u>" + escHtml(d.ref_name) + "</u></td>",
-      "<td>Kapten / Perwakilan Biru<div class='sig-space'>[" + escHtml(d.blue_dec) + "]</div><u>" + escHtml(d.blue_name) + "</u></td>",
-      "</tr></table>",
-      "<script>window.onload = function () { setTimeout(function () { window.print(); }, 350); };<\/script>",
-      "</body></html>"
-    ].join("");
-
+  function exportPdfA4(d) {
     var w = window.open("", "_blank");
-    if (w) {
-      w.document.open();
-      w.document.write(html);
-      w.document.close();
-    } else {
-      var blob = new Blob([html], { type: "text/html;charset=utf-8" });
-      var url = URL.createObjectURL(blob);
-      window.location.href = url;
-    }
+    if (!w) return;
+    var setsHtml = (d.set_summary || []).map(function (s) { return "<li>" + s + "</li>"; }).join("") || "<li>Belum ada set selesai</li>";
+    var logsHtml = (d.logs || []).map(function (l) { return "<div>" + l + "</div>"; }).join("") || "<div>-</div>";
+    w.document.write(
+      "<!doctype html><html><head><meta charset='utf-8'><title>Berita Acara ORADO</title>" +
+      "<style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:12px}" +
+      "h2{margin:0 0 4px;text-align:center}p.sub{margin:0 0 12px;text-align:center;color:#444}" +
+      "table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #333;padding:6px 8px;text-align:left}" +
+      ".signs{display:flex;justify-content:space-between;margin-top:26px;text-align:center}.signs div{width:31%}" +
+      ".logs{border:1px solid #999;padding:8px;font-family:monospace;font-size:10.5px;max-height:260px;overflow:hidden}</style></head><body>" +
+      "<h2>ORGANISASI DOMINO INDONESIA (ORADO)</h2><p class='sub'>BERITA ACARA HASIL PERTANDINGAN RESMI • " + (d.event_name || "") + "</p>" +
+      "<table><tr><th>Meja / Babak</th><td>" + d.table_no + " • " + d.stage_name + " (" + d.match_mode + " • " + d.format + ")</td><th>Waktu Cetak</th><td>" + d.timestamp + "</td></tr>" +
+      "<tr><th>Tim Merah</th><td><b>" + d.team_a + "</b> (" + d.player_a1 + (d.match_mode === "2V2" ? " & " + d.player_a2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_a + "</b> | Poin " + d.score_a + "</td></tr>" +
+      "<tr><th>Tim Biru</th><td><b>" + d.team_b + "</b> (" + d.player_b1 + (d.match_mode === "2V2" ? " & " + d.player_b2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_b + "</b> | Poin " + d.score_b + "</td></tr>" +
+      "<tr><th>Status Laga</th><td colspan='3'><b>" + d.status_label + "</b></td></tr></table>" +
+      "<b>Rekap Per Set:</b><ul>" + setsHtml + "</ul>" +
+      "<b>Log Pertandingan:</b><div class='logs'>" + logsHtml + "</div>" +
+      "<div class='signs'><div>Wasit Utama<br><br><br><b>" + d.ref_name + "</b><br>[" + d.ref_dec + "]</div>" +
+      "<div>Kapten Merah<br><br><br><b>" + d.red_name + "</b><br>[" + d.red_dec + "]</div>" +
+      "<div>Kapten Biru<br><br><br><b>" + d.blue_name + "</b><br>[" + d.blue_dec + "]</div></div>" +
+      "<script>window.onload=function(){window.print();};</script></body></html>"
+    );
+    w.document.close();
   }
 
   window.oradoBridge = function (msg) {
-    if (!msg) return;
-    if (typeof msg === "string") {
-      try { msg = JSON.parse(msg); } catch (e) { return; }
-    }
-    if (!msg.cmd) return;
-    var seq = Number(msg.seq || 0);
-    if (seq > 0 && seq <= lastSeq) return;
-    if (seq > 0) lastSeq = seq;
+    if (!msg || typeof msg !== "object") return;
+    if (typeof msg.seq === "number" && msg.seq === state.lastSeq) return;
+    if (typeof msg.seq === "number") state.lastSeq = msg.seq;
 
-    var d = msg.data || {};
-    switch (msg.cmd) {
-      case "sfx":
-        playSfx(d.key);
-        break;
-      case "voice":
-        playVoice(d.key);
-        break;
-      case "thor_lightning":
-        spawnLightning(d.side || "center");
-        break;
-      case "visual_fx":
-        spawnFx(d.fx, d.side || "center");
-        break;
-      case "theme":
-        document.body.style.backgroundColor = d.daylight ? "#F1F5F9" : "#060A12";
-        break;
-      case "fullscreen":
-        try {
-          var el = document.documentElement;
-          if (d.enabled) {
-            if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
-            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-          } else {
-            if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
-            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-          }
-        } catch (e) {}
-        break;
-      case "wakelock":
-        if ("wakeLock" in navigator && d.enabled && !wakeLockSentinel) {
-          navigator.wakeLock.request("screen").then(function (s) { wakeLockSentinel = s; }).catch(function () {});
-        }
-        break;
-      case "export_pdf_a4":
-        openPdfA4Report(d);
-        break;
-      case "export_txt":
-        try {
-          var blob = new Blob([d.text || ""], { type: "text/plain;charset=utf-8" });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement("a");
-          a.href = url;
-          a.download = d.filename || "BeritaAcara_ORADO.txt";
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-        } catch (e) {}
-        break;
-      case "save_archive":
-        try {
-          localStorage.setItem("orado_match_archive", JSON.stringify(d.archive || []));
-        } catch (e) {}
-        break;
+    var cmd = msg.cmd;
+    var data = msg.data || {};
+    if (cmd === "sfx") playSfx(data.key);
+    else if (cmd === "voice") speakVoice(data.key);
+    else if (cmd === "thor_lightning") spawnLightning(data.side || "center");
+    else if (cmd === "visual_fx") {
+      var col = data.fx === "critical_embers" ? "#EF4444" : (data.fx === "apollo_pillar" ? "#C084FC" : "#FDE047");
+      spawnParticles(data.side || "center", col, 42);
+    } else if (cmd === "fullscreen") {
+      try {
+        if (data.enabled && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+        else if (!data.enabled && document.exitFullscreen) document.exitFullscreen();
+      } catch (e) {}
+    } else if (cmd === "export_pdf_a4") {
+      exportPdfA4(data);
+    } else if (cmd === "export_txt") {
+      var blob = new Blob([data.text || ""], { type: "text/plain;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = data.filename || "BeritaAcara_ORADO.txt";
+      a.click();
     }
   };
 
-  function pollHash() {
+  function consumeHash() {
     try {
       var h = window.location.hash || "";
-      if (h.indexOf("#orado_cmd=") === 0) {
-        var raw = decodeURIComponent(h.slice("#orado_cmd=".length));
-        window.oradoBridge(JSON.parse(raw));
-      }
+      var idx = h.indexOf("orado_cmd=");
+      if (idx === -1) return;
+      var raw = decodeURIComponent(h.slice(idx + 10));
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      window.oradoBridge(JSON.parse(raw));
     } catch (e) {}
   }
 
-  window.addEventListener("hashchange", pollHash);
+  window.addEventListener("hashchange", consumeHash);
+  setInterval(consumeHash, 120);
+
   if (typeof BroadcastChannel !== "undefined") {
-    var bc = new BroadcastChannel("orado_bridge_channel");
-    bc.onmessage = function (ev) { if (ev && ev.data) window.oradoBridge(ev.data); };
+    try {
+      var bc = new BroadcastChannel("orado_bridge_channel");
+      bc.onmessage = function (ev) { window.oradoBridge(ev.data); };
+    } catch (e) {}
   }
-  setInterval(function () {
-    pollHash();
-    while (window.__oradoPendingQueue && window.__oradoPendingQueue.length > 0) {
-      window.oradoBridge(window.__oradoPendingQueue.shift());
-    }
-  }, 50);
+
+  // Tombol Aktivasi Audio (hilang otomatis begitu disentuh)
+  var btn = document.createElement("button");
+  btn.id = "orado-sound-unlock";
+  btn.innerHTML = "🔊 Ketuk Aktifkan Suara Wasit";
+  btn.style.cssText = "position:fixed;top:48px;right:14px;z-index:9999;background:#1E293B;color:#FDE047;border:1.5px solid #F59E0B;border-radius:999px;padding:6px 14px;font-weight:700;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.45);";
+  btn.onclick = function () {
+    ensureAudio();
+    playSfx("sfx_big_score");
+    speakVoice("skor_besar");
+  };
+  document.body.appendChild(btn);
+
+  document.addEventListener("pointerdown", ensureAudio, { passive: true });
 })();
