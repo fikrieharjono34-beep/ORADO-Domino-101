@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   build:
+    name: Build ORADO Domino 101
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,18 +29,24 @@ jobs:
           python-version: "3.11"
 
       - name: Install Flet
-        run: pip install --upgrade pip "flet==0.28.3"
-
-      - name: Publish Flet Web
         run: |
+          python -m pip install --upgrade pip
+          python -m pip install "flet==0.28.3"
+
+      - name: Prepare assets
+        shell: bash
+        run: |
+          set -e
           mkdir -p assets/icons
           LOGO_SRC=""
-          if [ -f icon.png ]; then
+          if [ -f "icon.png" ]; then
             LOGO_SRC="icon.png"
           else
-            LOGO_SRC=$(find . -maxdepth 2 -iname "*.png" | head -n 1)
+            LOGO_SRC=$(find . -maxdepth 2 -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) ! -path "./.git/*" ! -path "./assets/*" | head -n 1 || true)
           fi
+
           if [ -n "$LOGO_SRC" ]; then
+            echo "Logo ditemukan: $LOGO_SRC"
             cp "$LOGO_SRC" assets/icon.png
             cp "$LOGO_SRC" assets/splash.png
             cp "$LOGO_SRC" assets/favicon.png
@@ -50,29 +58,75 @@ jobs:
             cp "$LOGO_SRC" assets/icons/icon-maskable-512.png
             cp "$LOGO_SRC" assets/icons/Icon-maskable-192.png
             cp "$LOGO_SRC" assets/icons/Icon-maskable-512.png
+          else
+            echo "Tidak ada logo PNG/JPG yang ditemukan."
           fi
-          flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101" --assets assets
+
+      - name: Verify ORADO JavaScript
+        shell: bash
+        run: |
+          set -e
+          if [ ! -f "web/orado_fx.js" ]; then
+            echo "ERROR: web/orado_fx.js tidak ditemukan."
+            exit 1
+          fi
+          echo "orado_fx.js ditemukan."
+          wc -l web/orado_fx.js
+
+      - name: Publish Flet Web
+        run: |
+          set -e
+          flet publish main.py \
+            --python-version 3.11 \
+            --base-url "/${{ github.event.repository.name }}/" \
+            --route-url-strategy hash \
+            --app-name "ORADO Domino 101" \
+            --assets assets \
+            --distpath dist
+
+      - name: Install ORADO FX bridge
+        shell: bash
+        run: |
+          set -e
           cp web/orado_fx.js dist/orado_fx.js
-          if [ -n "$LOGO_SRC" ]; then
-            mkdir -p dist/icons
-            cp "$LOGO_SRC" dist/favicon.png
-            cp "$LOGO_SRC" dist/splash.png
-            cp "$LOGO_SRC" dist/icons/icon-192.png
-            cp "$LOGO_SRC" dist/icons/icon-512.png
-            cp "$LOGO_SRC" dist/icons/Icon-192.png
-            cp "$LOGO_SRC" dist/icons/Icon-512.png
-            cp "$LOGO_SRC" dist/icons/icon-maskable-192.png
-            cp "$LOGO_SRC" dist/icons/icon-maskable-512.png
-            cp "$LOGO_SRC" dist/icons/Icon-maskable-192.png
-            cp "$LOGO_SRC" dist/icons/Icon-maskable-512.png
-          fi
           python3 -c '
-          p = "dist/index.html"
-          s = open(p, encoding="utf-8").read()
-          tag = "<script>if(\"serviceWorker\" in navigator){navigator.serviceWorker.getRegistrations().then(r=>r.forEach(w=>w.unregister()));}</script>\n<script src=\"orado_fx.js\"></script>\n</body>"
-          s = s.replace("</body>", tag) if "</body>" in s else (s + "\n<script src=\"orado_fx.js\"></script>")
-          open(p, "w", encoding="utf-8").write(s)
+          from pathlib import Path
+          path = Path("dist/index.html")
+          if not path.exists():
+              raise SystemExit("ERROR: dist/index.html tidak ditemukan.")
+          html = path.read_text(encoding="utf-8")
+          if "src=\"orado_fx.js\"" not in html:
+              injection = """
+          <script>
+          if ("serviceWorker" in navigator) {
+              navigator.serviceWorker.getRegistrations()
+                  .then(function(registrations) {
+                      registrations.forEach(function(registration) {
+                          registration.unregister();
+                      });
+                  })
+                  .catch(function() {});
+          }
+          </script>
+          <script src="orado_fx.js"></script>
+          """
+              if "</body>" in html:
+                  html = html.replace("</body>", injection + "\n</body>", 1)
+              else:
+                  html += "\n" + injection
+              path.write_text(html, encoding="utf-8")
+          print("ORADO FX bridge berhasil dipasang.")
           '
+
+      - name: Verify published files
+        shell: bash
+        run: |
+          set -e
+          echo "=== DIST ==="
+          find dist -maxdepth 3 -type f | sort
+          test -f dist/index.html
+          test -f dist/orado_fx.js
+          echo "OK: dist/index.html & dist/orado_fx.js"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -80,6 +134,7 @@ jobs:
           path: dist
 
   deploy:
+    name: Deploy ORADO Domino 101
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
