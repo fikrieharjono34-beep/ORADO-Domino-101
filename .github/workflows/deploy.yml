@@ -31,11 +31,9 @@ jobs:
 
       - name: Publish Flet Web
         run: |
-          if [ -d "assets" ]; then
-            flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101" --assets assets
-          else
-            flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101"
-          fi
+          mkdir -p assets
+          [ -f icon.png ] && cp icon.png assets/icon.png
+          flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101" --assets assets
           cp web/orado_fx.js dist/orado_fx.js
           python3 -c '
           p = "dist/index.html"
@@ -60,3 +58,4 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        
