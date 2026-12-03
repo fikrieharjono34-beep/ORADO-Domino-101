@@ -230,7 +230,6 @@ def main(page: ft.Page):
 
         try:
             page.title = f"ORADO_CMD::{payload_json}"
-            page.update()
         except Exception:
             pass
 
@@ -679,7 +678,9 @@ def main(page: ft.Page):
                 trigger_fx("critical_embers", side)
 
         persist_state()
+        print("BEFORE UI:", state["score_a"], state["score_b"])
         refresh_ui()
+        print("AFTER UI:", state["score_a"], state["score_b"], score_a_lbl.value, score_b_lbl.value)
 
     # =========================================================================
     # RINGKASAN PEMENANG & MULAI PERTANDINGAN BARU
@@ -2147,6 +2148,8 @@ def main(page: ft.Page):
     score_b_lbl = ft.Text("0", size=90, weight=ft.FontWeight.W_900, color="#FFFFFF")
     sisa_b_lbl = ft.Text("Sisa 101 poin lagi", size=12, weight=ft.FontWeight.BOLD, color="#FFFFFF")
 
+    print("SCORE LABEL CREATED:", id(score_a_lbl), id(score_b_lbl))
+
     prog_a_fill = ft.Container(height=4, bgcolor="#FFFFFF", border_radius=2, expand=1, visible=False)
     prog_a_rest = ft.Container(height=4, bgcolor="transparent", expand=100)
     prog_a_track = ft.Container(
@@ -2643,6 +2646,16 @@ def main(page: ft.Page):
         score_b_lbl.value = str(state["score_b"])
         score_a_lbl.color = "#0F172A" if day else "#FFFFFF"
         score_b_lbl.color = "#0F172A" if day else "#FFFFFF"
+
+        print(
+            "UI SCORE DEBUG:",
+            "state_a=", state["score_a"],
+            "state_b=", state["score_b"],
+            "label_a=", score_a_lbl.value,
+            "label_b=", score_b_lbl.value,
+            "label_a_id=", id(score_a_lbl),
+            "label_b_id=", id(score_b_lbl),
+        )
 
         rem_a = max(0, 101 - state["score_a"])
         rem_b = max(0, 101 - state["score_b"])
