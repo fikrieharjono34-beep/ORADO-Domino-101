@@ -134,18 +134,18 @@ def main(page: ft.Page):
 
     def default_state() -> dict:
         return {
-            "ui_profile": "official",  # "official" (Resmi) atau "casual" (Santai)
+            "ui_profile": "official",
             "event_name": "KEJUARAAN DOMINO ORADO",
             "venue_name": "GOR / ARENA UTAMA",
             "table_no": "MEJA 01",
             "stage_name": "PENYISIHAN",
-            "match_mode": "2V2",  # 2V2 atau 1V1
-            "format": "BO3",      # BO3 atau BO5
+            "match_mode": "2V2",
+            "format": "BO3",
             "set_no": 1,
             "round_no": 1,
-            "balak_num": 0,       # 0..6 -> BALAK 0-0 s/d 6-6
-            "active_team": "A",   # "A" = Merah, "B" = Biru
-            "swap_sides": False,  # False: Merah Kiri | Biru Kanan
+            "balak_num": 0,
+            "active_team": "A",
+            "swap_sides": False,
             "team_a": "TIM MERAH",
             "player_a1": "Pemain M1",
             "player_a2": "Pemain M2",
@@ -650,6 +650,12 @@ def main(page: ft.Page):
             state["score_b"] += pts
             new_score = state["score_b"]
 
+        print(
+            f"SKOR UPDATE: {state['team_a']}={state['score_a']} | "
+            f"{state['team_b']}={state['score_b']} | INPUT={base_pts} | "
+            f"FINAL={pts} | {label}{suffix}"
+        )
+
         add_log(f"{team_name} +{pts} ({label}{suffix}) -> {new_score}")
         if advance_round:
             state["round_no"] += 1
@@ -815,7 +821,7 @@ def main(page: ft.Page):
 
         is_2v2 = state["match_mode"] == "2V2"
 
-        tf_p1 = ft.TextField(label="Pemanggil Adu", value="0", expand=True, dense=True, keyboard_type=ft.KeyboardType.NUMBER)
+        tf_p1 = ft.TextField(label="Pemain Penutup / Pemanggil", value="0", expand=True, dense=True, keyboard_type=ft.KeyboardType.NUMBER)
         tf_p2 = ft.TextField(label="Rekan Setim", value="0", expand=True, dense=True, keyboard_type=ft.KeyboardType.NUMBER, visible=is_2v2)
         tf_l1 = ft.TextField(label="Lawan Kiri" if is_2v2 else "Lawan", value="0", expand=True, dense=True, keyboard_type=ft.KeyboardType.NUMBER)
         tf_l2 = ft.TextField(label="Lawan Kanan", value="0", expand=True, dense=True, keyboard_type=ft.KeyboardType.NUMBER, visible=is_2v2)
@@ -852,11 +858,17 @@ def main(page: ft.Page):
             l1 = parse_int(tf_l1)
             l2 = parse_int(tf_l2) if is_2v2 else 0
             tot = p1 + p2 + l1 + l2
-            sum_p = p1 + p2
 
             if is_2v2:
-                summary_line1.value = f"Total 4 Batu: {p1} + {p2} + {l1} + {l2} = {tot} mata"
-                summary_line2.value = f"Adu: {sum_p} vs Kiri ({l1}) & Kanan ({l2})"
+                summary_line1.value = (
+                    f"Pemain Penutup: {p1}\n"
+                    f"Lawan Kiri: {l1}\n"
+                    f"Lawan Kanan: {l2}"
+                )
+                summary_line2.value = (
+                    f"Total 4 Batu: {p1} + {p2} + {l1} + {l2} = {tot} mata "
+                    f"({p1} vs {l1} & {p1} vs {l2})"
+                )
             else:
                 summary_line1.value = f"Total Batu: {p1} + {l1} = {tot} mata"
                 summary_line2.value = f"Adu: Pemanggil ({p1}) vs Lawan ({l1})"
@@ -874,22 +886,32 @@ def main(page: ft.Page):
             l1 = parse_int(tf_l1)
             l2 = parse_int(tf_l2) if is_2v2 else 0
 
-            sum_p = p1 + p2
-            sum_l = l1 + l2
-            tot = sum_p + sum_l
+            tot = p1 + p2 + l1 + l2
             caller = caller_state["val"]
             other = "B" if caller == "A" else "A"
             close_dlg(dlg)
 
-            if sum_p == sum_l:
-                trigger_voice("beradu_seri")
-                apply_points(other, tot, f"BERADU SERI ({sum_p}={sum_l})", ignore_modifiers=True)
-            elif sum_p < sum_l:
-                trigger_voice("beradu_menang")
-                apply_points(caller, tot, f"MENANG ADU ({sum_p} vs {sum_l})", ignore_modifiers=True)
+            if is_2v2:
+                cmp_info = f"Penutup {p1} vs Kiri {l1} & Kanan {l2}"
+                if (l1 < p1) or (l2 < p1):
+                    trigger_voice("beradu_kalah")
+                    apply_points(other, tot * 2, f"KALAH ADU 2X ({cmp_info})", ignore_modifiers=True)
+                elif (l1 > p1) and (l2 > p1):
+                    trigger_voice("beradu_menang")
+                    apply_points(caller, tot, f"MENANG ADU ({cmp_info})", ignore_modifiers=True)
+                else:
+                    trigger_voice("beradu_seri")
+                    apply_points(other, p1 + p2, f"BERADU SERI ({cmp_info})", ignore_modifiers=True)
             else:
-                trigger_voice("beradu_kalah")
-                apply_points(other, tot * 2, f"KALAH ADU 2X ({sum_p} vs {sum_l})", ignore_modifiers=True)
+                if p1 == l1:
+                    trigger_voice("beradu_seri")
+                    apply_points(other, p1, f"BERADU SERI ({p1}={l1})", ignore_modifiers=True)
+                elif p1 < l1:
+                    trigger_voice("beradu_menang")
+                    apply_points(caller, tot, f"MENANG ADU ({p1} vs {l1})", ignore_modifiers=True)
+                else:
+                    trigger_voice("beradu_kalah")
+                    apply_points(other, tot * 2, f"KALAH ADU 2X ({p1} vs {l1})", ignore_modifiers=True)
 
         box_pemanggil = ft.Container(
             padding=10,
@@ -2619,11 +2641,15 @@ def main(page: ft.Page):
 
         score_a_lbl.value = str(state["score_a"])
         score_b_lbl.value = str(state["score_b"])
+        score_a_lbl.color = "#0F172A" if day else "#FFFFFF"
+        score_b_lbl.color = "#0F172A" if day else "#FFFFFF"
 
         rem_a = max(0, 101 - state["score_a"])
         rem_b = max(0, 101 - state["score_b"])
         sisa_a_lbl.value = "Mencapai 101 Poin!" if rem_a == 0 else f"Sisa {rem_a} poin lagi"
         sisa_b_lbl.value = "Mencapai 101 Poin!" if rem_b == 0 else f"Sisa {rem_b} poin lagi"
+        sisa_a_lbl.color = "#0F172A" if day else "#FFFFFF"
+        sisa_b_lbl.color = "#0F172A" if day else "#FFFFFF"
 
         pct_a = min(100, int((state["score_a"] / 101) * 100))
         prog_a_fill.visible = pct_a > 0
