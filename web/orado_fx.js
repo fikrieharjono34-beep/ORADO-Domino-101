@@ -2,12 +2,11 @@
   if (window.__oradoEngineInitialized) return;
   window.__oradoEngineInitialized = true;
 
+  var BASE_TITLE = "ORADO Domino 101";
   var state = {
     audioCtx: null,
     soundUnlocked: false,
-    lastSeq: -1,
-    archive: [],
-    daylight: false
+    lastSeq: -1
   };
 
   function ensureAudio() {
@@ -35,7 +34,7 @@
       osc.type = type || "triangle";
       osc.frequency.setValueAtTime(freq, t0);
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(vol || 0.22, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.24, t0 + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + (dur || 0.14));
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -47,36 +46,36 @@
   function playSfx(key) {
     ensureAudio();
     if (key === "click") {
-      tone(680, 0.055, "sine", 0.16, 0);
+      tone(680, 0.055, "sine", 0.18, 0);
     } else if (key === "beep") {
-      tone(880, 0.09, "triangle", 0.22, 0);
+      tone(880, 0.09, "triangle", 0.24, 0);
     } else if (key === "tick_321") {
-      tone(980, 0.08, "square", 0.2, 0);
+      tone(980, 0.08, "square", 0.22, 0);
     } else if (key === "sfx_score_pop") {
-      tone(523.25, 0.11, "triangle", 0.24, 0);
-      tone(783.99, 0.16, "triangle", 0.26, 0.07);
+      tone(523.25, 0.11, "triangle", 0.26, 0);
+      tone(783.99, 0.16, "triangle", 0.28, 0.07);
     } else if (key === "sfx_big_score") {
-      tone(523.25, 0.12, "sawtooth", 0.22, 0);
-      tone(659.25, 0.12, "sawtooth", 0.22, 0.08);
-      tone(783.99, 0.14, "sawtooth", 0.24, 0.16);
-      tone(1046.5, 0.28, "triangle", 0.28, 0.24);
+      tone(523.25, 0.12, "sawtooth", 0.24, 0);
+      tone(659.25, 0.12, "sawtooth", 0.24, 0.08);
+      tone(783.99, 0.14, "sawtooth", 0.26, 0.16);
+      tone(1046.5, 0.28, "triangle", 0.3, 0.24);
     } else if (key === "sfx_combo") {
-      tone(620, 0.09, "triangle", 0.22, 0);
-      tone(930, 0.14, "triangle", 0.24, 0.06);
+      tone(620, 0.09, "triangle", 0.24, 0);
+      tone(930, 0.14, "triangle", 0.26, 0.06);
     } else if (key === "sfx_whistle") {
-      tone(2750, 0.22, "sine", 0.24, 0);
-      tone(2880, 0.26, "sine", 0.24, 0.25);
+      tone(2750, 0.22, "sine", 0.26, 0);
+      tone(2880, 0.26, "sine", 0.26, 0.25);
     } else if (key === "sfx_beradu") {
-      tone(180, 0.18, "sawtooth", 0.28, 0);
-      tone(110, 0.26, "square", 0.28, 0.08);
+      tone(180, 0.18, "sawtooth", 0.3, 0);
+      tone(110, 0.26, "square", 0.3, 0.08);
     } else if (key === "sfx_apollo" || key === "sfx_7balak") {
-      tone(392, 0.14, "sawtooth", 0.24, 0);
-      tone(523.25, 0.14, "sawtooth", 0.24, 0.1);
-      tone(659.25, 0.14, "sawtooth", 0.24, 0.2);
-      tone(1046.5, 0.45, "triangle", 0.3, 0.3);
+      tone(392, 0.14, "sawtooth", 0.26, 0);
+      tone(523.25, 0.14, "sawtooth", 0.26, 0.1);
+      tone(659.25, 0.14, "sawtooth", 0.26, 0.2);
+      tone(1046.5, 0.45, "triangle", 0.32, 0.3);
     } else {
-      tone(587.33, 0.12, "triangle", 0.2, 0);
-      tone(880, 0.18, "triangle", 0.22, 0.09);
+      tone(587.33, 0.12, "triangle", 0.22, 0);
+      tone(880, 0.18, "triangle", 0.24, 0.09);
     }
   }
 
@@ -271,28 +270,25 @@
     }
   };
 
-  function consumeHash() {
+  function checkTitleCommand() {
     try {
-      var h = window.location.hash || "";
-      var idx = h.indexOf("orado_cmd=");
-      if (idx === -1) return;
-      var raw = decodeURIComponent(h.slice(idx + 10));
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-      window.oradoBridge(JSON.parse(raw));
-    } catch (e) {}
+      var t = document.title || "";
+      if (t.indexOf("ORADO_CMD::") === 0) {
+        var jsonStr = t.slice(11);
+        document.title = BASE_TITLE;
+        window.oradoBridge(JSON.parse(jsonStr));
+      }
+    } catch (e) {
+      document.title = BASE_TITLE;
+    }
   }
 
-  window.addEventListener("hashchange", consumeHash);
-  setInterval(consumeHash, 120);
-
-  if (typeof BroadcastChannel !== "undefined") {
-    try {
-      var bc = new BroadcastChannel("orado_bridge_channel");
-      bc.onmessage = function (ev) { window.oradoBridge(ev.data); };
-    } catch (e) {}
+  var titleEl = document.querySelector("title");
+  if (titleEl && typeof MutationObserver !== "undefined") {
+    new MutationObserver(checkTitleCommand).observe(titleEl, { childList: true, characterData: true, subtree: true });
   }
+  setInterval(checkTitleCommand, 60);
 
-  // Tombol Aktivasi Audio (hilang otomatis begitu disentuh)
   var btn = document.createElement("button");
   btn.id = "orado-sound-unlock";
   btn.innerHTML = "🔊 Ketuk Aktifkan Suara Wasit";
