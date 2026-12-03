@@ -2,7 +2,6 @@ import asyncio
 import datetime
 import inspect
 import json
-import urllib.parse
 import flet as ft
 
 
@@ -68,14 +67,12 @@ async def _await_coro(coro):
 # APLIKASI UTAMA ORADO DOMINO 101
 # =============================================================================
 def main(page: ft.Page):
-    page.title = "ORADO Domino 101"
+    BASE_TITLE = "ORADO Domino 101"
+    page.title = BASE_TITLE
     page.padding = 6
     page.spacing = 6
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = "#060A12"
-
-    platform_str = str(getattr(page, "platform", "")).lower()
-    is_web_platform = bool(getattr(page, "web", False)) or ("web" in platform_str)
 
     # =========================================================================
     # STATE PERTANDINGAN ORADO DOMINO 101
@@ -151,7 +148,7 @@ def main(page: ft.Page):
             state["logs"].pop()
 
     # =========================================================================
-    # JEMBATAN KE WEB ENGINE (MENEMBUS WEB WORKER PYODIDE KE HALAMAN UTAMA)
+    # JEMBATAN KE WEB ENGINE (TANPA BUKA TAB BARU - VIA TITLE & JS)
     # =========================================================================
     def send_bridge(cmd: str, data: dict | None = None):
         bridge_seq["n"] += 1
@@ -159,42 +156,33 @@ def main(page: ft.Page):
         payload_json = json.dumps(payload_obj, separators=(",", ":"))
         payload_lit = json.dumps(payload_json)
 
+        # Jalur 1: Intersep document.title oleh MutationObserver di orado_fx.js
+        # (Tidak membuka tab baru sama sekali & tembus dari Web Worker Pyodide)
+        try:
+            page.title = f"ORADO_CMD::{payload_json}"
+            page.update()
+        except Exception:
+            pass
+
+        # Jalur 2: run_javascript / Pyodide direct jika berada di main thread
         js_snippet = (
             f"try {{"
             f"  var msg = JSON.parse({payload_lit});"
             f"  if (window.oradoBridge) window.oradoBridge(msg);"
-            f"  else {{ window.__oradoPendingQueue = window.__oradoPendingQueue || []; window.__oradoPendingQueue.push(msg); }}"
-            f"  if (typeof BroadcastChannel !== 'undefined') {{"
-            f"    var bc = new BroadcastChannel('orado_bridge_channel');"
-            f"    bc.postMessage(msg);"
-            f"    bc.close();"
-            f"  }}"
             f"}} catch (e) {{}}"
         )
-
-        # 1. Jalur run_javascript (jika didukung)
         fn = getattr(page, "run_javascript", None)
         if callable(fn):
             try:
                 schedule_awaitable(fn(js_snippet))
             except Exception:
                 pass
-
-        # 2. Jalur Pyodide main/worker BroadcastChannel & window
         try:
             import js as _pyodide_js
 
             _pyodide_js.eval(js_snippet)
         except Exception:
             pass
-
-        # 3. Jalur Utama untuk Flet Publish Web Worker: URL Hash Bridge
-        if is_web_platform and hasattr(page, "launch_url"):
-            try:
-                encoded = urllib.parse.quote(payload_json, safe="")
-                schedule_awaitable(page.launch_url(f"#orado_cmd={encoded}"))
-            except Exception:
-                pass
 
     def trigger_sfx(key: str):
         if state["sound_on"]:
@@ -211,7 +199,7 @@ def main(page: ft.Page):
         send_bridge("thor_lightning", {"side": side})
 
     # =========================================================================
-    # DIALOG & NOTIFIKASI
+    # DIALOG, KONFIRMASI KRUSIAL & NOTIFIKASI
     # =========================================================================
     def open_dlg(dlg):
         if hasattr(page, "open"):
@@ -233,7 +221,7 @@ def main(page: ft.Page):
         page.update()
 
     def show_snack(msg: str):
-        sb = ft.SnackBar(content=ft.Text(msg, weight=ft.FontWeight.BOLD), duration=2000)
+        sb = ft.SnackBar(content=ft.Text(msg, weight=ft.FontWeight.BOLD), duration=2200)
         if hasattr(page, "open"):
             page.open(sb)
         else:
@@ -246,6 +234,38 @@ def main(page: ft.Page):
             show_snack("🔒 Layar terkunci! Ketuk ikon gembok di kanan atas untuk membuka.")
             return True
         return False
+
+    def confirm_critical_action(
+        title: str,
+        description: str,
+        confirm_label: str,
+        on_confirm,
+        accent_color: str = "#DC2626",
+    ):
+        trigger_sfx("beep")
+
+        def proceed(_):
+            close_dlg(dlg)
+            on_confirm()
+
+        dlg = ft.AlertDialog(
+            modal=True,
+            bgcolor="#161B26",
+            title=ft.Text(f"⚠️ {title}", size=16.5, weight=ft.FontWeight.BOLD, color="#FDE047"),
+            content=ft.Container(
+                width=350,
+                padding=10,
+                border_radius=10,
+                bgcolor="#0F172A",
+                border=border_all(1, accent_color),
+                content=ft.Text(description, size=13, color="#E2E8F0"),
+            ),
+            actions=[
+                make_pill("Batal", lambda _: close_dlg(dlg), bgcolor="#1E293B", color="#CBD5E1", width=90, height=38)[0],
+                make_pill(confirm_label, proceed, bgcolor=accent_color, color="#FFFFFF", width=155, height=38)[0],
+            ],
+        )
+        open_dlg(dlg)
 
     # =========================================================================
     # ARSIP & LAPORAN PDF A4 RESMI
@@ -393,7 +413,6 @@ def main(page: ft.Page):
             state["round_no"] += 1
             state["turn_team"] = team
 
-        # Otomatis tutup kapsul setelah selesai menghitung & menambah poin
         if auto_close_capsule:
             state["capsule_open"] = False
 
@@ -564,7 +583,7 @@ def main(page: ft.Page):
         open_dlg(dlg)
 
     # =========================================================================
-    # 2. POPUP KALKULATOR BATU DOMINO, BALAK, KOREKSI, PELANGGARAN, SETUP, PDF
+    # 2. POPUP KALKULATOR, BALAK, KOREKSI, PELANGGARAN (DENGAN KONFIRMASI)
     # =========================================================================
     def open_kalkulator_dialog(e=None):
         if check_lock():
@@ -760,11 +779,9 @@ def main(page: ft.Page):
         btn_ob.on_click = lambda _: set_off("B")
         set_off(off_sel["val"])
 
-        def hukum(jenis: str):
-            offender = off_sel["val"]
+        def eksekusi_hukum(jenis: str, offender: str):
             beneficiary = "B" if offender == "A" else "A"
             off_name = state["team_a"] if offender == "A" else state["team_b"]
-            close_dlg(dlg)
             trigger_fx("penalty_transfer", "right" if beneficiary == "B" else "left")
 
             if jenis == "ringan":
@@ -792,6 +809,19 @@ def main(page: ft.Page):
                 finish_set(beneficiary, f"WALKOVER ({off_name})", force_match_win=True)
                 refresh_ui()
 
+        def minta_konfirmasi_hukum(jenis: str, label_sanksi: str):
+            offender = off_sel["val"]
+            off_name = state["team_a"] if offender == "A" else state["team_b"]
+            ben_name = state["team_b"] if offender == "A" else state["team_a"]
+            close_dlg(dlg)
+            confirm_critical_action(
+                title="Konfirmasi Sanksi Wasit",
+                description=f"Terapkan '{label_sanksi}' kepada pelanggar {off_name}?\nKeuntungan poin/kemenangan akan diberikan kepada {ben_name}.",
+                confirm_label="Ya, Sah & Jatuhkan",
+                on_confirm=lambda: eksekusi_hukum(jenis, offender),
+                accent_color="#DC2626",
+            )
+
         dlg = ft.AlertDialog(
             modal=True,
             bgcolor="#161B26",
@@ -799,12 +829,12 @@ def main(page: ft.Page):
             content=ft.Column(
                 [
                     ft.Row([btn_oa, btn_ob], spacing=6),
-                    make_pill("Peringatan Ringan", lambda _: hukum("ringan"), width=310, height=36)[0],
-                    make_pill("Penalti +11 Poin ke Lawan", lambda _: hukum("p11"), bgcolor="#991B1B", width=310, height=36)[0],
-                    make_pill("Penalti +25 Poin ke Lawan", lambda _: hukum("p25"), bgcolor="#B91C1C", width=310, height=36)[0],
-                    make_pill("Pass Palsu (+50 Poin ke Lawan)", lambda _: hukum("pass50"), bgcolor="#B45309", width=310, height=36)[0],
-                    make_pill("Pass Palsu Berat (Kalah Set)", lambda _: hukum("pass_set"), bgcolor="#DC2626", width=310, height=36)[0],
-                    make_pill("Walkover / Diskualifikasi (Kalah Laga)", lambda _: hukum("wo"), bgcolor="#7F1D1D", width=310, height=36)[0],
+                    make_pill("Peringatan Ringan", lambda _: minta_konfirmasi_hukum("ringan", "Peringatan Ringan"), width=310, height=36)[0],
+                    make_pill("Penalti +11 Poin ke Lawan", lambda _: minta_konfirmasi_hukum("p11", "Penalti +11 Poin"), bgcolor="#991B1B", width=310, height=36)[0],
+                    make_pill("Penalti +25 Poin ke Lawan", lambda _: minta_konfirmasi_hukum("p25", "Penalti +25 Poin"), bgcolor="#B91C1C", width=310, height=36)[0],
+                    make_pill("Pass Palsu (+50 Poin ke Lawan)", lambda _: minta_konfirmasi_hukum("pass50", "Pass Palsu +50 Poin"), bgcolor="#B45309", width=310, height=36)[0],
+                    make_pill("Pass Palsu Berat (Kalah Set)", lambda _: minta_konfirmasi_hukum("pass_set", "Pass Palsu Berat (Kalah Set)"), bgcolor="#DC2626", width=310, height=36)[0],
+                    make_pill("Walkover / Diskualifikasi (Kalah Laga)", lambda _: minta_konfirmasi_hukum("wo", "Walkover / Kalah Laga"), bgcolor="#7F1D1D", width=310, height=36)[0],
                 ],
                 tight=True,
                 spacing=6,
@@ -929,19 +959,52 @@ def main(page: ft.Page):
 
     def open_berita_acara_dialog(e=None):
         trigger_sfx("click")
+        match_done = bool(state["match_over"])
+
+        sign_lock_banner = ft.Container(
+            visible=not match_done,
+            padding=8,
+            border_radius=8,
+            bgcolor="#451A03",
+            border=border_all(1, "#F59E0B"),
+            content=ft.Text(
+                "🔒 Pengesahan TTD Wasit & Kapten terkunci selama pertandingan berlangsung. TTD baru terbuka setelah laga selesai.",
+                size=11.5,
+                color="#FDE047",
+                weight=ft.FontWeight.BOLD,
+            ),
+        )
+
         btn_ref, lbl_ref = make_pill(f"Wasit: {state['ref_dec']}", None, height=33)
         btn_red, lbl_red = make_pill(f"Merah: {state['red_dec']}", None, height=33)
         btn_blu, lbl_blu = make_pill(f"Biru: {state['blue_dec']}", None, height=33)
 
         def sync_signs():
-            lbl_ref.value = f"Wasit: {state['ref_dec']}"
-            btn_ref.bgcolor = "#059669" if state["ref_dec"] == "SAH ✓" else "#1E293B"
-            lbl_red.value = f"Merah: {state['red_dec']}"
-            btn_red.bgcolor = "#059669" if state["red_dec"] == "SAH ✓" else "#1E293B"
-            lbl_blu.value = f"Biru: {state['blue_dec']}"
-            btn_blu.bgcolor = "#059669" if state["blue_dec"] == "SAH ✓" else "#1E293B"
+            if not state["match_over"]:
+                lbl_ref.value = "🔒 Wasit (Terkunci)"
+                btn_ref.bgcolor = "#1E293B"
+                lbl_ref.color = "#64748B"
+                lbl_red.value = "🔒 Merah (Terkunci)"
+                btn_red.bgcolor = "#1E293B"
+                lbl_red.color = "#64748B"
+                lbl_blu.value = "🔒 Biru (Terkunci)"
+                btn_blu.bgcolor = "#1E293B"
+                lbl_blu.color = "#64748B"
+            else:
+                lbl_ref.value = f"Wasit: {state['ref_dec']}"
+                btn_ref.bgcolor = "#059669" if state["ref_dec"] == "SAH ✓" else "#1E293B"
+                lbl_ref.color = "#FFFFFF"
+                lbl_red.value = f"Merah: {state['red_dec']}"
+                btn_red.bgcolor = "#059669" if state["red_dec"] == "SAH ✓" else "#1E293B"
+                lbl_red.color = "#FFFFFF"
+                lbl_blu.value = f"Biru: {state['blue_dec']}"
+                btn_blu.bgcolor = "#059669" if state["blue_dec"] == "SAH ✓" else "#1E293B"
+                lbl_blu.color = "#FFFFFF"
 
         def toggle_sign(k: str):
+            if not state["match_over"]:
+                show_snack("🔒 TTD tidak bisa diakses saat pertandingan masih berjalan!")
+                return
             state[k] = "SAH ✓" if state[k] != "SAH ✓" else "BELUM SAH"
             trigger_sfx("beep")
             sync_signs()
@@ -998,13 +1061,14 @@ def main(page: ft.Page):
                     ft.Text(f"{state['table_no']} • {state['stage_name']} ({state['match_mode']} • {state['format']})", size=12, weight=ft.FontWeight.BOLD),
                     ft.Text(f"{state['team_a']}: Set {state['sets_a']} | Poin {state['score_a']}", color="#F87171", weight=ft.FontWeight.BOLD),
                     ft.Text(f"{state['team_b']}: Set {state['sets_b']} | Poin {state['score_b']}", color="#60A5FA", weight=ft.FontWeight.BOLD),
+                    sign_lock_banner,
                     ft.Row([btn_ref, btn_red, btn_blu], wrap=True, spacing=5),
                     ft.Container(
                         content=ft.Text(log_preview, size=11, selectable=True),
                         bgcolor="#0B0F19",
                         padding=8,
                         border_radius=8,
-                        height=135,
+                        height=125,
                     ),
                 ],
                 tight=True,
@@ -1129,10 +1193,7 @@ def main(page: ft.Page):
             trigger_voice("balak50")
         refresh_ui()
 
-    def trigger_apollo(e=None):
-        if check_lock() or state["match_over"]:
-            return
-        team = state["active_team"]
+    def _exec_apollo(team: str):
         save_snapshot()
         side = "left" if team == "A" else "right"
         tname = state["team_a"] if team == "A" else state["team_b"]
@@ -1152,10 +1213,20 @@ def main(page: ft.Page):
         archive_current_match(silent=True)
         refresh_ui()
 
-    def trigger_7balak(e=None):
+    def trigger_apollo(e=None):
         if check_lock() or state["match_over"]:
             return
         team = state["active_team"]
+        tname = state["team_a"] if team == "A" else state["team_b"]
+        confirm_critical_action(
+            title="Konfirmasi Kemenangan APOLLO",
+            description=f"Yakin nyatakan APOLLO untuk {tname}?\n{tname} akan langsung dinyatakan menang mutlak 2 set dan pertandingan selesai.",
+            confirm_label="Ya, Sah APOLLO!",
+            on_confirm=lambda: _exec_apollo(team),
+            accent_color="#9333EA",
+        )
+
+    def _exec_7balak(team: str):
         side = "left" if team == "A" else "right"
         trigger_sfx("sfx_7balak")
         trigger_voice("7balak")
@@ -1163,13 +1234,35 @@ def main(page: ft.Page):
         trigger_lightning(side)
         apply_points(team, 101, "7 BALAK KUNCI", ignore_modifiers=True, instant_win_set=True)
 
+    def trigger_7balak(e=None):
+        if check_lock() or state["match_over"]:
+            return
+        team = state["active_team"]
+        tname = state["team_a"] if team == "A" else state["team_b"]
+        confirm_critical_action(
+            title="Konfirmasi Kemenangan 7 BALAK",
+            description=f"Yakin nyatakan 7 BALAK (Kunci 101 Poin) untuk {tname}?\n{tname} langsung memenangkan Set {state['set_no']} saat ini.",
+            confirm_label="Ya, Sah 7 Balak!",
+            on_confirm=lambda: _exec_7balak(team),
+            accent_color="#D97706",
+        )
+
     def quick_penalty_11(e=None):
         if check_lock() or state["match_over"]:
             return
         team = state["active_team"]
-        trigger_sfx("sfx_whistle")
-        trigger_voice("penalti_11")
-        apply_points(team, 11, "PENALTI +11", ignore_modifiers=True, advance_round=False, auto_close_capsule=False)
+        tname = state["team_a"] if team == "A" else state["team_b"]
+        confirm_critical_action(
+            title="Konfirmasi Penalti +11 Poin",
+            description=f"Berikan penalti +11 poin tambahan kepada {tname}?",
+            confirm_label="Ya, Tambah +11",
+            on_confirm=lambda: (
+                trigger_sfx("sfx_whistle"),
+                trigger_voice("penalti_11"),
+                apply_points(team, 11, "PENALTI +11", ignore_modifiers=True, advance_round=False, auto_close_capsule=False),
+            ),
+            accent_color="#B91C1C",
+        )
 
     def do_undo(e=None):
         if check_lock():
@@ -1182,9 +1275,7 @@ def main(page: ft.Page):
         add_log("UNDO: Skor dikembalikan")
         refresh_ui()
 
-    def reset_match(e=None):
-        if check_lock():
-            return
+    def _exec_reset_match():
         save_snapshot()
         state["score_a"] = 0
         state["score_b"] = 0
@@ -1208,6 +1299,17 @@ def main(page: ft.Page):
         trigger_sfx("intro")
         add_log("RESET LAGA: Skor & Set kembali ke 0")
         refresh_ui()
+
+    def reset_match(e=None):
+        if check_lock():
+            return
+        confirm_critical_action(
+            title="Konfirmasi Reset Pertandingan",
+            description="Semua skor, set, dan status pengesahan pertandingan saat ini akan dikembalikan ke 0. Lanjutkan?",
+            confirm_label="Ya, Reset Laga",
+            on_confirm=_exec_reset_match,
+            accent_color="#DC2626",
+        )
 
     def cycle_timer_preset(e=None):
         if check_lock():
@@ -1339,13 +1441,20 @@ def main(page: ft.Page):
     lock_pill, lock_pill_txt = make_pill("🔓", toggle_lock, bgcolor="#1E293B", color="#94A3B8", height=30, width=32, font_size=12, radius=7, px=2, tooltip="Kunci Layar Wasit")
 
     emblem_badge = ft.Container(
-        width=30,
-        height=30,
+        width=32,
+        height=32,
         border_radius=8,
-        bgcolor="#1E293B",
+        bgcolor="#0F172A",
         border=border_all(1, "#F59E0B"),
+        padding=2,
         alignment=ft.alignment.center,
-        content=ft.Text("🛡️", size=15),
+        content=ft.Image(
+            src="icon.png",
+            width=26,
+            height=26,
+            fit=ft.ImageFit.CONTAIN,
+            error_content=ft.Text("ORADO", size=8, weight=ft.FontWeight.W_900, color="#FDE047"),
+        ),
     )
 
     top_bar = ft.Container(
@@ -1656,7 +1765,7 @@ def main(page: ft.Page):
         ],
     )
 
-    # Baris 2 dalam Kapsul: Poin cepat (+5 s/d +30) + Beradu + Apollo
+    # Baris 2 dalam Kapsul: Poin cepat (+5 s/d +30) + Beradu + Apollo (Konfirmasi)
     quick_pts_list = [5, 10, 15, 20, 25, 30]
     quick_pt_ctrls = []
     for p_val in quick_pts_list:
@@ -1702,7 +1811,7 @@ def main(page: ft.Page):
         ],
     )
 
-    # Baris 3 dalam Kapsul: Satuan (+1 s/d +13) + Kalkulator + 7 Balak + Koreksi + Reset
+    # Baris 3 dalam Kapsul: Satuan (+1 s/d +13)
     manual_1_13_ctrls = []
     for m_val in range(1, 14):
         mb, mt = make_pill(
@@ -1724,13 +1833,45 @@ def main(page: ft.Page):
         controls=[mb for mb, _ in manual_1_13_ctrls],
     )
 
+    # Baris 4 dalam Kapsul: Ketik Poin Langsung + Kalkulator + 7 Balak + Koreksi + Reset
+    typed_pts_tf = ft.TextField(
+        hint_text="Ketik poin...",
+        width=115,
+        height=34,
+        dense=True,
+        text_size=12.5,
+        content_padding=pad(8, 4, 8, 4),
+        bgcolor="#0F172A",
+        border_color="#38BDF8",
+        keyboard_type=ft.KeyboardType.NUMBER,
+    )
+
+    def submit_typed_pts(e=None):
+        if check_lock():
+            return
+        raw = (typed_pts_tf.value or "").strip()
+        try:
+            v = int(raw)
+        except ValueError:
+            show_snack("Ketik angka poin bulat (contoh: 17).")
+            return
+        if v <= 0:
+            show_snack("Angka poin harus lebih dari 0.")
+            return
+        typed_pts_tf.value = ""
+        apply_points(state["active_team"], v, f"INPUT KETIK (+{v})")
+
+    typed_pts_tf.on_submit = submit_typed_pts
+
     capsule_row_tools = ft.Row(
         spacing=6,
         controls=[
-            make_pill("🧮 Kalkulator Batu", open_kalkulator_dialog, bgcolor="#0F3D3E", color="#5EEAD4", expand=True, height=34, font_size=11.5)[0],
-            make_pill("★ 7 Balak (101)", trigger_7balak, bgcolor="#78350F", color="#FDE047", expand=True, height=34, font_size=11.5)[0],
-            make_pill("✎ Koreksi Skor", open_koreksi_dialog, bgcolor="#0F766E", color="#FFFFFF", expand=True, height=34, font_size=11.5)[0],
-            make_pill("🔄 Reset Laga", reset_match, bgcolor="#7F1D1D", color="#FCA5A5", expand=True, height=34, font_size=11.5)[0],
+            typed_pts_tf,
+            make_pill("+ Tambah", submit_typed_pts, bgcolor="#10B981", color="#06281E", width=86, height=34, font_size=11.5)[0],
+            make_pill("🧮 Kalkulator", open_kalkulator_dialog, bgcolor="#0F3D3E", color="#5EEAD4", expand=True, height=34, font_size=11.5)[0],
+            make_pill("★ 7 Balak", trigger_7balak, bgcolor="#78350F", color="#FDE047", expand=True, height=34, font_size=11.5)[0],
+            make_pill("✎ Koreksi", open_koreksi_dialog, bgcolor="#0F766E", color="#FFFFFF", expand=True, height=34, font_size=11.5)[0],
+            make_pill("🔄 Reset", reset_match, bgcolor="#7F1D1D", color="#FCA5A5", expand=True, height=34, font_size=11.5)[0],
         ],
     )
 
@@ -1843,7 +1984,6 @@ def main(page: ft.Page):
         b50_pill.bgcolor = "#059669" if state["balak50_mode"] else "#111827"
         b50_txt.color = "#FFFFFF" if state["balak50_mode"] else "#CBD5E1"
 
-        # Status buka / tutup kapsul
         is_open = state["capsule_open"]
         capsule_drawer.visible = is_open
         capsule_toggle_txt.value = "▼" if is_open else "▲"
@@ -1853,7 +1993,7 @@ def main(page: ft.Page):
         mode_parts = ["2x Ujung" if state["x2_mode"] else "1x"]
         if state["balak50_mode"]:
             mode_parts.append("+50 Balak")
-        aksi_hint = "Pilih poin di bawah (otomatis tutup)" if is_open else "Ketuk ▲ untuk buka kapsul poin"
+        aksi_hint = "Pilih/ketik poin di bawah (otomatis tutup)" if is_open else "Ketuk ▲ untuk buka kapsul poin"
         deck_hint_txt.value = f"🎯 {active_name} • {' + '.join(mode_parts)} • {aksi_hint}"
 
         undo_txt.value = f"↩ ({len(state['history'])})"
@@ -1881,4 +2021,4 @@ def main(page: ft.Page):
         asyncio.create_task(timer_worker())
 
 
-ft.app(main)
+ft.app(main, assets_dir="assets")
