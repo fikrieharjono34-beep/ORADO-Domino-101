@@ -10,14 +10,10 @@ import flet as ft
 # HELPER KOMPATIBILITAS LINTAS VERSI FLET
 # =============================================================================
 def pad(left: float = 0, top: float = 0, right: float = 0, bottom: float = 0):
-    if hasattr(ft, "Padding"):
-        return ft.Padding(left=left, top=top, right=right, bottom=bottom)
     return ft.padding.only(left=left, top=top, right=right, bottom=bottom)
 
 
 def border_all(w: float, color: str):
-    if hasattr(ft, "Border") and hasattr(ft.Border, "all"):
-        return ft.Border.all(w, color)
     return ft.border.all(w, color)
 
 
@@ -52,7 +48,7 @@ def make_pill(
         expand=expand,
         border_radius=radius,
         padding=pad(px, 2, px, 2),
-        alignment=ft.Alignment(0, 0),
+        alignment=ft.alignment.center,
         border=border_all(1, border_color) if border_color else None,
         on_click=on_click,
         tooltip=tooltip,
@@ -191,26 +187,6 @@ def main(page: ft.Page):
             except Exception:
                 pass
 
-        # Jalur cadangan URL Hash
-        if cmd in (
-            "sfx",
-            "voice",
-            "thor_lightning",
-            "visual_fx",
-            "fullscreen",
-            "export_pdf_a4",
-            "export_txt",
-            "theme",
-            "wakelock",
-        ):
-            encoded = urllib.parse.quote(payload_json, safe="")
-            hash_str = f"#orado_cmd={encoded}"
-            if is_web_platform and hasattr(page, "launch_url"):
-                try:
-                    schedule_awaitable(page.launch_url(hash_str))
-                except Exception:
-                    pass
-
     def trigger_sfx(key: str):
         if state["sound_on"]:
             send_bridge("sfx", {"key": key})
@@ -229,9 +205,7 @@ def main(page: ft.Page):
     # DIALOG & NOTIFIKASI
     # =========================================================================
     def open_dlg(dlg):
-        if hasattr(page, "show_dialog"):
-            page.show_dialog(dlg)
-        elif hasattr(page, "open"):
+        if hasattr(page, "open"):
             page.open(dlg)
         else:
             if dlg not in page.overlay:
@@ -240,12 +214,6 @@ def main(page: ft.Page):
             page.update()
 
     def close_dlg(dlg):
-        if hasattr(page, "pop_dialog"):
-            try:
-                page.pop_dialog()
-                return
-            except Exception:
-                pass
         if hasattr(page, "close"):
             try:
                 page.close(dlg)
@@ -257,9 +225,7 @@ def main(page: ft.Page):
 
     def show_snack(msg: str):
         sb = ft.SnackBar(content=ft.Text(msg, weight=ft.FontWeight.BOLD), duration=2000)
-        if hasattr(page, "show_dialog"):
-            page.show_dialog(sb)
-        elif hasattr(page, "open"):
+        if hasattr(page, "open"):
             page.open(sb)
         else:
             page.snack_bar = sb
@@ -1431,7 +1397,7 @@ def main(page: ft.Page):
         border_radius=8,
         bgcolor="#1E293B",
         border=border_all(1, "#F59E0B"),
-        alignment=ft.Alignment(0, 0),
+        alignment=ft.alignment.center,
         content=ft.Text("🛡️", size=15),
     )
 
@@ -1568,8 +1534,8 @@ def main(page: ft.Page):
         padding=12,
         border_radius=16,
         gradient=ft.LinearGradient(
-            begin=ft.Alignment(-1, -1),
-            end=ft.Alignment(1, 1),
+            begin=ft.alignment.top_left,
+            end=ft.alignment.bottom_right,
             colors=["#B91C1C", "#7F1D1D", "#450A0A"],
         ),
         border=border_all(2.5, "#FFFFFF"),
@@ -1626,8 +1592,8 @@ def main(page: ft.Page):
         padding=12,
         border_radius=16,
         gradient=ft.LinearGradient(
-            begin=ft.Alignment(-1, -1),
-            end=ft.Alignment(1, 1),
+            begin=ft.alignment.top_left,
+            end=ft.alignment.bottom_right,
             colors=["#1D4ED8", "#1E3A8A", "#0F172A"],
         ),
         border=border_all(1.5, "#1E40AF"),
@@ -1698,7 +1664,7 @@ def main(page: ft.Page):
                 controls=[card_a, card_b],
             ),
             ft.Container(
-                alignment=ft.Alignment(0, 0),
+                alignment=ft.alignment.center,
                 content=center_set_pill,
             ),
         ],
@@ -1894,8 +1860,8 @@ def main(page: ft.Page):
     )
 
     add_log("Papan Skor Resmi ORADO Domino 101 siap.")
-    send_bridge("wakelock", {"enabled": True})
     refresh_ui()
+    send_bridge("wakelock", {"enabled": True})
 
     if hasattr(page, "run_task"):
         page.run_task(timer_worker)
@@ -1903,8 +1869,4 @@ def main(page: ft.Page):
         asyncio.create_task(timer_worker())
 
 
-if __name__ == "__main__":
-    if hasattr(ft, "run"):
-        ft.run(main)
-    else:
-        ft.app(target=main)
+ft.app(main)
