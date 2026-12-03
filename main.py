@@ -103,6 +103,7 @@ def main(page: ft.Page):
         "sets_b": 0,
         "x2_mode": False,
         "balak50_mode": False,
+        "capsule_open": False,  # Kapsul input poin tertutup rapi secara default
         "screen_locked": False,
         "sound_on": True,
         "daylight": False,
@@ -150,7 +151,7 @@ def main(page: ft.Page):
             state["logs"].pop()
 
     # =========================================================================
-    # JEMBATAN KE WEB ENGINE (SUARA WASIT, PETIR & PARTIKEL 60FPS, PDF A4)
+    # JEMBATAN KE WEB ENGINE (MENEMBUS WEB WORKER PYODIDE KE HALAMAN UTAMA)
     # =========================================================================
     def send_bridge(cmd: str, data: dict | None = None):
         bridge_seq["n"] += 1
@@ -171,7 +172,15 @@ def main(page: ft.Page):
             f"}} catch (e) {{}}"
         )
 
-        # Jalur langsung Pyodide (flet publish)
+        # 1. Jalur run_javascript (jika didukung)
+        fn = getattr(page, "run_javascript", None)
+        if callable(fn):
+            try:
+                schedule_awaitable(fn(js_snippet))
+            except Exception:
+                pass
+
+        # 2. Jalur Pyodide main/worker BroadcastChannel & window
         try:
             import js as _pyodide_js
 
@@ -179,11 +188,11 @@ def main(page: ft.Page):
         except Exception:
             pass
 
-        # Jalur run_javascript jika tersedia
-        fn = getattr(page, "run_javascript", None)
-        if callable(fn):
+        # 3. Jalur Utama untuk Flet Publish Web Worker: URL Hash Bridge
+        if is_web_platform and hasattr(page, "launch_url"):
             try:
-                schedule_awaitable(fn(js_snippet))
+                encoded = urllib.parse.quote(payload_json, safe="")
+                schedule_awaitable(page.launch_url(f"#orado_cmd={encoded}"))
             except Exception:
                 pass
 
@@ -347,11 +356,12 @@ def main(page: ft.Page):
         ignore_modifiers: bool = False,
         instant_win_set: bool = False,
         advance_round: bool = True,
+        auto_close_capsule: bool = True,
     ):
         if check_lock():
             return
         if state["match_over"]:
-            show_snack("Laga selesai. Ketuk ▼ -> Reset Laga untuk mulai baru.")
+            show_snack("Laga selesai. Ketuk Reset Laga untuk mulai baru.")
             return
 
         save_snapshot()
@@ -382,6 +392,10 @@ def main(page: ft.Page):
         if advance_round:
             state["round_no"] += 1
             state["turn_team"] = team
+
+        # Otomatis tutup kapsul setelah selesai menghitung & menambah poin
+        if auto_close_capsule:
+            state["capsule_open"] = False
 
         if instant_win_set or new_score >= 101:
             finish_set(team, f"{label} ({new_score} poin)")
@@ -550,57 +564,8 @@ def main(page: ft.Page):
         open_dlg(dlg)
 
     # =========================================================================
-    # 2. POPUP MANUAL / 1-13 & KALKULATOR BATU DOMINO
+    # 2. POPUP KALKULATOR BATU DOMINO, BALAK, KOREKSI, PELANGGARAN, SETUP, PDF
     # =========================================================================
-    def open_manual_1_13_dialog(e=None):
-        if check_lock():
-            return
-        trigger_sfx("click")
-        target_name = state["team_a"] if state["active_team"] == "A" else state["team_b"]
-        target_color = "#EF4444" if state["active_team"] == "A" else "#3B82F6"
-        custom_tf = ft.TextField(label="Atau ketik angka poin bebas", keyboard_type=ft.KeyboardType.NUMBER, dense=True)
-
-        def add_val(v: int):
-            close_dlg(dlg)
-            apply_points(state["active_team"], v, f"MANUAL +{v}")
-
-        def submit_custom(_):
-            try:
-                v = int((custom_tf.value or "0").strip())
-            except ValueError:
-                show_snack("Masukkan angka bulat.")
-                return
-            if v <= 0:
-                show_snack("Angka harus lebih dari 0.")
-                return
-            add_val(v)
-
-        rows = []
-        nums = list(range(1, 14))
-        for start in range(0, len(nums), 5):
-            chunk = nums[start : start + 5]
-            rows.append(
-                ft.Row(
-                    [
-                        make_pill(f"+{n}", lambda _, val=n: add_val(val), bgcolor=target_color, color="#FFFFFF", expand=True, height=38)[0]
-                        for n in chunk
-                    ],
-                    spacing=6,
-                )
-            )
-
-        dlg = ft.AlertDialog(
-            modal=True,
-            bgcolor="#161B26",
-            title=ft.Text(f"Input Manual 1–13 → {target_name}", size=16, weight=ft.FontWeight.BOLD),
-            content=ft.Column(rows + [custom_tf], tight=True, spacing=8, width=350),
-            actions=[
-                make_pill("Batal", lambda _: close_dlg(dlg), bgcolor="transparent", color="#94A3B8", width=80, height=36)[0],
-                make_pill("Tambah Poin", submit_custom, bgcolor="#10B981", color="#06281E", width=125, height=36)[0],
-            ],
-        )
-        open_dlg(dlg)
-
     def open_kalkulator_dialog(e=None):
         if check_lock():
             return
@@ -685,9 +650,6 @@ def main(page: ft.Page):
         )
         open_dlg(dlg)
 
-    # =========================================================================
-    # 3. POPUP BALAK PEMBUKA, KOREKSI, PELANGGARAN, SETUP, PDF A4, ARSIP
-    # =========================================================================
     def open_balak_dialog(e=None):
         if check_lock():
             return
@@ -750,6 +712,7 @@ def main(page: ft.Page):
             state["sets_a"] = nseta
             state["sets_b"] = nsetb
             state["match_over"] = nseta >= target_sets() or nsetb >= target_sets()
+            state["capsule_open"] = False
             add_log(f"KOREKSI WASIT ({reason_tf.value}): {state['team_a']} {nsa} (Set {nseta}) | {state['team_b']} {nsb} (Set {nsetb})")
             close_dlg(dlg)
             trigger_sfx("beep")
@@ -1117,34 +1080,16 @@ def main(page: ft.Page):
         )
         open_dlg(dlg)
 
-    def open_input_menu_dialog(e=None):
+    # =========================================================================
+    # AKSI TOMBOL KONTROL & BUKA-TUTUP KAPSUL INPUT
+    # =========================================================================
+    def toggle_capsule(e=None):
         if check_lock():
             return
+        state["capsule_open"] = not state["capsule_open"]
         trigger_sfx("click")
-        dlg = ft.AlertDialog(
-            modal=True,
-            bgcolor="#161B26",
-            title=ft.Text("Menu Input & Kontrol Cepat", size=16, weight=ft.FontWeight.BOLD),
-            content=ft.Column(
-                [
-                    make_pill("🔢 Input Manual Poin (1–13)", lambda _: (close_dlg(dlg), open_manual_1_13_dialog()), bgcolor="#0F3D3E", color="#5EEAD4", width=310, height=38)[0],
-                    make_pill("🧮 Kalkulator Penjumlahan Sisa Batu", lambda _: (close_dlg(dlg), open_kalkulator_dialog()), bgcolor="#1E293B", color="#38BDF8", width=310, height=38)[0],
-                    make_pill("★ 7 Balak (Kunci 101 Poin Set)", lambda _: (close_dlg(dlg), trigger_7balak()), bgcolor="#78350F", color="#FDE047", width=310, height=38)[0],
-                    make_pill("🎲 Pilih Balak Pembuka (0-0 s/d 6-6)", lambda _: (close_dlg(dlg), open_balak_dialog()), bgcolor="#1E293B", color="#E2E8F0", width=310, height=38)[0],
-                    make_pill("✎ Koreksi Manual Skor & Set", lambda _: (close_dlg(dlg), open_koreksi_dialog()), bgcolor="#0F766E", width=310, height=38)[0],
-                    make_pill("🔄 Reset Pertandingan Baru", lambda _: (close_dlg(dlg), reset_match()), bgcolor="#7F1D1D", width=310, height=38)[0],
-                ],
-                tight=True,
-                spacing=6,
-                width=320,
-            ),
-            actions=[make_pill("Tutup", lambda _: close_dlg(dlg), width=90, height=34)[0]],
-        )
-        open_dlg(dlg)
+        refresh_ui()
 
-    # =========================================================================
-    # AKSI TOMBOL KONTROL
-    # =========================================================================
     def select_team(t: str):
         if check_lock():
             return
@@ -1201,6 +1146,7 @@ def main(page: ft.Page):
             state["sets_b"] = max(state["sets_b"], 2)
         state["match_over"] = True
         state["timer_running"] = False
+        state["capsule_open"] = False
         state["status_label"] = f"APOLLO! {tname} MENANG 2 SET LANGSUNG!"
         add_log(f"APOLLO! {tname} menang mutlak 2 set langsung")
         archive_current_match(silent=True)
@@ -1223,7 +1169,7 @@ def main(page: ft.Page):
         team = state["active_team"]
         trigger_sfx("sfx_whistle")
         trigger_voice("penalti_11")
-        apply_points(team, 11, "PENALTI +11", ignore_modifiers=True, advance_round=False)
+        apply_points(team, 11, "PENALTI +11", ignore_modifiers=True, advance_round=False, auto_close_capsule=False)
 
     def do_undo(e=None):
         if check_lock():
@@ -1249,6 +1195,7 @@ def main(page: ft.Page):
         state["turn_team"] = "A"
         state["x2_mode"] = False
         state["balak50_mode"] = False
+        state["capsule_open"] = False
         state["match_over"] = False
         state["timer_sec"] = state["timer_preset"]
         state["timer_running"] = False
@@ -1342,7 +1289,7 @@ def main(page: ft.Page):
                 refresh_ui()
 
     # =========================================================================
-    # KOMPONEN UI UTAMA (ARENA MERAH VS BIRU + DEK KONTROL 2 BARIS)
+    # KOMPONEN UI UTAMA (ARENA MERAH VS BIRU + KAPSUL BUKA-TUTUP)
     # =========================================================================
     domino_pip_l = ft.Text("0", size=11, weight=ft.FontWeight.W_900, color="#DC2626")
     domino_pip_r = ft.Text("0", size=11, weight=ft.FontWeight.W_900, color="#DC2626")
@@ -1670,18 +1617,30 @@ def main(page: ft.Page):
         ],
     )
 
+    # =========================================================================
+    # KAPSUL INPUT POIN (TERTUTUP RAPI -> KETUK ▲ UNTUK BUKA -> OTOMATIS TUTUP)
+    # =========================================================================
     sel_a_pill, sel_a_txt = make_pill("✓ TIM MERAH", lambda _: select_team("A"), bgcolor="#EF4444", color="#FFFFFF", height=34, px=12)
     sel_b_pill, sel_b_txt = make_pill("TIM BIRU", lambda _: select_team("B"), bgcolor="#111827", color="#94A3B8", height=34, px=12)
 
-    x1_pill, x1_txt = make_pill("1x", set_1x, bgcolor="#10B981", color="#052E16", height=34, width=42)
-    x2_pill, x2_txt = make_pill("2x Ujung", toggle_2x, bgcolor="#111827", color="#CBD5E1", height=34, px=11)
-    b50_pill, b50_txt = make_pill("+50 Balak", toggle_balak50, bgcolor="#111827", color="#CBD5E1", height=34, px=11)
+    x1_pill, x1_txt = make_pill("1x", set_1x, bgcolor="#10B981", color="#052E16", height=34, width=40)
+    x2_pill, x2_txt = make_pill("2x Ujung", toggle_2x, bgcolor="#111827", color="#CBD5E1", height=34, px=10)
+    b50_pill, b50_txt = make_pill("+50 Balak", toggle_balak50, bgcolor="#111827", color="#CBD5E1", height=34, px=10)
 
-    deck_hint_txt = ft.Text("🎯 TIM MERAH • Mode 1x • Ketuk ▼ untuk input", size=11.5, color="#94A3B8", weight=ft.FontWeight.BOLD)
-    deck_hint_box = ft.GestureDetector(on_tap=open_manual_1_13_dialog, content=deck_hint_txt)
+    deck_hint_txt = ft.Text("🎯 TIM MERAH • Ketuk ▲ untuk input poin", size=11.5, color="#94A3B8", weight=ft.FontWeight.BOLD)
+    deck_hint_box = ft.GestureDetector(on_tap=toggle_capsule, content=deck_hint_txt)
 
     undo_pill, undo_txt = make_pill("↩ (0)", do_undo, bgcolor="#1E293B", color="#E2E8F0", border_color="#334155", height=34, px=11)
-    more_pill, _ = make_pill("▼", open_input_menu_dialog, bgcolor="#0284C7", color="#FFFFFF", height=34, width=38)
+    capsule_toggle_pill, capsule_toggle_txt = make_pill(
+        "▲",
+        toggle_capsule,
+        bgcolor="#0284C7",
+        color="#FFFFFF",
+        height=34,
+        width=42,
+        font_size=13,
+        tooltip="Buka / Tutup Kapsul Input Poin",
+    )
 
     bottom_row_1 = ft.Row(
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -1692,11 +1651,12 @@ def main(page: ft.Page):
             ),
             ft.Row(
                 spacing=6,
-                controls=[undo_pill, more_pill],
+                controls=[undo_pill, capsule_toggle_pill],
             ),
         ],
     )
 
+    # Baris 2 dalam Kapsul: Poin cepat (+5 s/d +30) + Beradu + Apollo
     quick_pts_list = [5, 10, 15, 20, 25, 30]
     quick_pt_ctrls = []
     for p_val in quick_pts_list:
@@ -1705,7 +1665,7 @@ def main(page: ft.Page):
             lambda _, pv=p_val: apply_points(state["active_team"], pv, f"POIN +{pv}"),
             bgcolor="#EF4444",
             color="#FFFFFF",
-            height=42,
+            height=40,
             expand=True,
             font_size=14,
             radius=9,
@@ -1717,8 +1677,8 @@ def main(page: ft.Page):
         open_beradu_dialog,
         bgcolor="#0284C7",
         color="#FFFFFF",
-        height=42,
-        px=14,
+        height=40,
+        px=13,
         font_size=12.5,
         radius=9,
     )
@@ -1727,13 +1687,13 @@ def main(page: ft.Page):
         trigger_apollo,
         bgcolor="#A855F7",
         color="#FFFFFF",
-        height=42,
-        px=14,
+        height=40,
+        px=13,
         font_size=12.5,
         radius=9,
     )
 
-    bottom_row_2 = ft.Row(
+    capsule_row_quick = ft.Row(
         spacing=6,
         controls=[
             *[qb for qb, _ in quick_pt_ctrls],
@@ -1742,12 +1702,58 @@ def main(page: ft.Page):
         ],
     )
 
+    # Baris 3 dalam Kapsul: Satuan (+1 s/d +13) + Kalkulator + 7 Balak + Koreksi + Reset
+    manual_1_13_ctrls = []
+    for m_val in range(1, 14):
+        mb, mt = make_pill(
+            f"+{m_val}",
+            lambda _, mv=m_val: apply_points(state["active_team"], mv, f"POIN +{mv}"),
+            bgcolor="#1E293B",
+            color="#E2E8F0",
+            border_color="#334155",
+            height=34,
+            expand=True,
+            font_size=12,
+            radius=7,
+            px=2,
+        )
+        manual_1_13_ctrls.append((mb, mt))
+
+    capsule_row_units = ft.Row(
+        spacing=4,
+        controls=[mb for mb, _ in manual_1_13_ctrls],
+    )
+
+    capsule_row_tools = ft.Row(
+        spacing=6,
+        controls=[
+            make_pill("🧮 Kalkulator Batu", open_kalkulator_dialog, bgcolor="#0F3D3E", color="#5EEAD4", expand=True, height=34, font_size=11.5)[0],
+            make_pill("★ 7 Balak (101)", trigger_7balak, bgcolor="#78350F", color="#FDE047", expand=True, height=34, font_size=11.5)[0],
+            make_pill("✎ Koreksi Skor", open_koreksi_dialog, bgcolor="#0F766E", color="#FFFFFF", expand=True, height=34, font_size=11.5)[0],
+            make_pill("🔄 Reset Laga", reset_match, bgcolor="#7F1D1D", color="#FCA5A5", expand=True, height=34, font_size=11.5)[0],
+        ],
+    )
+
+    capsule_drawer = ft.Container(
+        visible=False,
+        padding=pad(0, 4, 0, 0),
+        content=ft.Column(
+            spacing=6,
+            tight=True,
+            controls=[
+                capsule_row_quick,
+                capsule_row_units,
+                capsule_row_tools,
+            ],
+        ),
+    )
+
     bottom_deck = ft.Container(
         padding=pad(6, 5, 6, 5),
         border_radius=12,
         bgcolor="#090D16",
         border=border_all(1, "#1E293B"),
-        content=ft.Column(spacing=6, tight=True, controls=[bottom_row_1, bottom_row_2]),
+        content=ft.Column(spacing=4, tight=True, controls=[bottom_row_1, capsule_drawer]),
     )
 
     # =========================================================================
@@ -1837,11 +1843,18 @@ def main(page: ft.Page):
         b50_pill.bgcolor = "#059669" if state["balak50_mode"] else "#111827"
         b50_txt.color = "#FFFFFF" if state["balak50_mode"] else "#CBD5E1"
 
+        # Status buka / tutup kapsul
+        is_open = state["capsule_open"]
+        capsule_drawer.visible = is_open
+        capsule_toggle_txt.value = "▼" if is_open else "▲"
+        capsule_toggle_pill.bgcolor = "#F59E0B" if is_open else "#0284C7"
+
         active_name = state["team_a"] if is_a else state["team_b"]
         mode_parts = ["2x Ujung" if state["x2_mode"] else "1x"]
         if state["balak50_mode"]:
             mode_parts.append("+50 Balak")
-        deck_hint_txt.value = f"🎯 {active_name} • Mode {' + '.join(mode_parts)} • Ketuk ▼ untuk input"
+        aksi_hint = "Pilih poin di bawah (otomatis tutup)" if is_open else "Ketuk ▲ untuk buka kapsul poin"
+        deck_hint_txt.value = f"🎯 {active_name} • {' + '.join(mode_parts)} • {aksi_hint}"
 
         undo_txt.value = f"↩ ({len(state['history'])})"
 
@@ -1861,7 +1874,6 @@ def main(page: ft.Page):
 
     add_log("Papan Skor Resmi ORADO Domino 101 siap.")
     refresh_ui()
-    send_bridge("wakelock", {"enabled": True})
 
     if hasattr(page, "run_task"):
         page.run_task(timer_worker)
