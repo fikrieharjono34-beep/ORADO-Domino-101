@@ -81,7 +81,6 @@ jobs:
         run: |
           set -e
           flet publish main.py \
-            --python-version 3.11 \
             --base-url "/${{ github.event.repository.name }}/" \
             --app-name "ORADO Domino 101" \
             --assets assets \
