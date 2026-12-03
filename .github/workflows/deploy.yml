@@ -42,7 +42,11 @@ jobs:
           if [ -f "icon.png" ]; then
             LOGO_SRC="icon.png"
           else
-            LOGO_SRC=$(find . -maxdepth 2 -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) ! -path "./.git/*" ! -path "./assets/*" | head -n 1 || true)
+            LOGO_SRC=$(find . \
+              -path "./.git" -prune -o \
+              -path "./assets" -prune -o \
+              -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) \
+              -print | head -n 1 || true)
           fi
 
           if [ -n "$LOGO_SRC" ]; then
@@ -79,15 +83,25 @@ jobs:
           flet publish main.py \
             --python-version 3.11 \
             --base-url "/${{ github.event.repository.name }}/" \
-            --route-url-strategy hash \
             --app-name "ORADO Domino 101" \
             --assets assets \
             --distpath dist
 
-      - name: Install ORADO FX bridge
+      - name: Install ORADO FX bridge & ensure icons
         shell: bash
         run: |
           set -e
+          mkdir -p dist/icons
+          if [ -f "assets/icon.png" ]; then
+            cp assets/icon.png dist/icon.png
+            cp assets/icon.png dist/favicon.png
+            cp assets/icon.png dist/splash.png
+            cp assets/icon.png dist/icons/Icon-192.png
+            cp assets/icon.png dist/icons/Icon-512.png
+            cp assets/icon.png dist/icons/Icon-maskable-192.png
+            cp assets/icon.png dist/icons/Icon-maskable-512.png
+          fi
+
           cp web/orado_fx.js dist/orado_fx.js
           python3 -c '
           from pathlib import Path
