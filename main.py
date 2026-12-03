@@ -60,8 +60,8 @@ def make_pill(
 async def _await_coro(coro):
     try:
         await coro
-    except Exception:
-        pass
+    except Exception as err:
+        print("[ASYNC CORO ERR]", err)
 
 
 BULAN_ID = [
@@ -205,8 +205,8 @@ def main(page: ft.Page):
                 page.run_task(_await_coro, res)
             else:
                 asyncio.create_task(_await_coro(res))
-        except Exception:
-            pass
+        except Exception as err:
+            print("[SCHEDULE TASK ERR]", err)
 
     def now_str():
         return datetime.datetime.now().strftime("%H:%M:%S")
@@ -220,7 +220,7 @@ def main(page: ft.Page):
             state["logs"].pop()
 
     # =========================================================================
-    # JEMBATAN KE WEB ENGINE (VIA TITLE & JS - TANPA TAB BARU)
+    # JEMBATAN KE WEB ENGINE (VERSI B: TANPA page.update() DI DALAM send_bridge)
     # =========================================================================
     def send_bridge(cmd: str, data: dict | None = None):
         bridge_seq["n"] += 1
@@ -228,29 +228,32 @@ def main(page: ft.Page):
         payload_json = json.dumps(payload_obj, separators=(",", ":"))
         payload_lit = json.dumps(payload_json)
 
+        if cmd in ("sfx", "voice"):
+            print("[AUDIO PYTHON]", cmd, data or {})
+
         try:
             page.title = f"ORADO_CMD::{payload_json}"
-        except Exception:
-            pass
+        except Exception as err:
+            print("[BRIDGE TITLE ERR]", err)
 
         js_snippet = (
             f"try {{"
             f"  var msg = JSON.parse({payload_lit});"
             f"  if (window.oradoBridge) window.oradoBridge(msg);"
-            f"}} catch (e) {{}}"
+            f"}} catch (e) {{ console.error('[ORADO BRIDGE ERROR]', e); }}"
         )
         fn = getattr(page, "run_javascript", None)
         if callable(fn):
             try:
                 schedule_awaitable(fn(js_snippet))
-            except Exception:
-                pass
+            except Exception as err:
+                print("[RUN_JS ERR]", err)
         try:
             import js as _pyodide_js
 
             _pyodide_js.eval(js_snippet)
-        except Exception:
-            pass
+        except Exception as err:
+            print("[PYODIDE JS EVAL ERR]", err)
 
     def trigger_sfx(key: str):
         if state["sound_on"]:
@@ -625,6 +628,12 @@ def main(page: ft.Page):
             show_snack("Laga selesai. Ketuk '+ Laga Baru' untuk mulai pertandingan berikutnya.")
             return
 
+        print("=== SCORE RUNTIME ===")
+        print("HANDLER FIRED")
+        print("TEAM:", team)
+        print("BASE:", base_pts)
+        print("STATE BEFORE:", state["score_a"], state["score_b"])
+
         team_name = state["team_a"] if team == "A" else state["team_b"]
         save_snapshot(f"{team_name} +{base_pts} ({label})")
         side = visual_side_for_team(team)
@@ -649,6 +658,7 @@ def main(page: ft.Page):
             state["score_b"] += pts
             new_score = state["score_b"]
 
+        print("STATE AFTER:", state["score_a"], state["score_b"])
         print(
             f"SKOR UPDATE: {state['team_a']}={state['score_a']} | "
             f"{state['team_b']}={state['score_b']} | INPUT={base_pts} | "
@@ -678,9 +688,10 @@ def main(page: ft.Page):
                 trigger_fx("critical_embers", side)
 
         persist_state()
-        print("BEFORE UI:", state["score_a"], state["score_b"])
+        print("LABEL BEFORE:", score_a_lbl.value, score_b_lbl.value)
         refresh_ui()
-        print("AFTER UI:", state["score_a"], state["score_b"], score_a_lbl.value, score_b_lbl.value)
+        print("LABEL AFTER:", score_a_lbl.value, score_b_lbl.value)
+        print("LABEL IDS:", id(score_a_lbl), id(score_b_lbl))
 
     # =========================================================================
     # RINGKASAN PEMENANG & MULAI PERTANDINGAN BARU
@@ -2522,7 +2533,6 @@ def main(page: ft.Page):
 
         if is_mobile:
             cards_row.visible = False
-            cards_row.controls.clear()
             cards_col.visible = True
             cards_col.controls = ordered_cards
             score_a_lbl.size = 64
@@ -2532,13 +2542,11 @@ def main(page: ft.Page):
             capsule_row_units_bot.visible = True
         else:
             cards_col.visible = False
-            cards_col.controls.clear()
             cards_row.visible = True
             cards_row.controls = ordered_cards
             score_a_lbl.size = 90
             score_b_lbl.size = 90
             capsule_row_units_top.controls = [mb for mb, _ in manual_1_13_ctrls]
-            capsule_row_units_bot.controls = []
             capsule_row_units_bot.visible = False
 
         page.bgcolor = "#FFFFFF" if day else "#060A12"
