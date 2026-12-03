@@ -24,7 +24,7 @@ def make_pill(
     color: str = "#E2E8F0",
     height: float = 34,
     width: float | None = None,
-    expand: bool | int = False,
+    expand: bool | int | None = None,
     border_color: str | None = None,
     font_size: float = 12,
     radius: float = 8,
@@ -45,7 +45,7 @@ def make_pill(
         bgcolor=bgcolor,
         height=height,
         width=width,
-        expand=expand,
+        expand=expand if expand else None,
         border_radius=radius,
         padding=pad(px, 2, px, 2),
         alignment=ft.alignment.center,
@@ -139,13 +139,13 @@ def main(page: ft.Page):
             "venue_name": "GOR / ARENA UTAMA",
             "table_no": "MEJA 01",
             "stage_name": "PENYISIHAN",
-            "match_mode": "2V2",  # 2V2 atau 1V1 (tidak bentrok dengan ui_profile)
+            "match_mode": "2V2",  # 2V2 atau 1V1
             "format": "BO3",      # BO3 atau BO5
             "set_no": 1,
             "round_no": 1,
             "balak_num": 0,       # 0..6 -> BALAK 0-0 s/d 6-6
             "active_team": "A",   # "A" = Merah, "B" = Biru
-            "swap_sides": False,  # False: Merah Kiri | Biru Kanan, True: Biru Kiri | Merah Kanan
+            "swap_sides": False,  # False: Merah Kiri | Biru Kanan
             "team_a": "TIM MERAH",
             "player_a1": "Pemain M1",
             "player_a2": "Pemain M2",
@@ -156,7 +156,7 @@ def main(page: ft.Page):
             "score_b": 0,
             "sets_a": 0,
             "sets_b": 0,
-            "casual_wins_a": 0,   # Rekap menang sesi nongkrong (terpisah dari archive resmi)
+            "casual_wins_a": 0,
             "casual_wins_b": 0,
             "x2_mode": False,
             "balak50_mode": False,
@@ -447,7 +447,6 @@ def main(page: ft.Page):
             and not state["match_over"]
         )
 
-        # 1) Boleh langsung pindah jika masih 0-0 & set 0-0
         if is_clean_start:
             state["ui_profile"] = target_profile
             if target_profile == "casual":
@@ -459,7 +458,6 @@ def main(page: ft.Page):
             show_snack(f"Beralih ke {target_label} (Target tetap 101).")
             return
 
-        # 2) Jika laga sudah selesai (match_over = True), wajib konfirmasi sebelum mulai baru
         if state["match_over"]:
             trigger_sfx("beep")
 
@@ -497,7 +495,6 @@ def main(page: ft.Page):
             open_dlg(dlg)
             return
 
-        # 3) Mode Switch Guard: Kunci pergantian mode ketika pertandingan sedang berjalan!
         trigger_sfx("sfx_whistle")
         show_snack("🔒 Mode terkunci saat laga berjalan! Selesaikan laga atau Reset dulu.")
 
@@ -679,7 +676,7 @@ def main(page: ft.Page):
         refresh_ui()
 
     # =========================================================================
-    # RINGKASAN PEMENANG & MULAI PERTANDINGAN BARU (+ OPSI ARSIP DI MODE RESMI)
+    # RINGKASAN PEMENANG & MULAI PERTANDINGAN BARU
     # =========================================================================
     def show_winner_summary_dialog():
         if state["sets_a"] > state["sets_b"]:
@@ -790,7 +787,7 @@ def main(page: ft.Page):
         open_dlg(dlg)
 
     # =========================================================================
-    # 1. POPUP "⚔ Hitung Batu Beradu (Kiri & Kanan)"
+    # POPUP BATU BERADU, KALKULATOR, BALAK, KOREKSI, PELANGGARAN & SETUP
     # =========================================================================
     def open_beradu_dialog(e=None):
         if state["match_over"]:
@@ -936,9 +933,6 @@ def main(page: ft.Page):
         )
         open_dlg(dlg)
 
-    # =========================================================================
-    # 2. POPUP KALKULATOR, BALAK, KOREKSI, PELANGGARAN, & PASAL-PASAL ORADO
-    # =========================================================================
     def open_kalkulator_dialog(e=None):
         trigger_sfx("click")
         target_name = state["team_a"] if state["active_team"] == "A" else state["team_b"]
@@ -1039,19 +1033,24 @@ def main(page: ft.Page):
             title=ft.Text("Pilih Balak Pembuka Ronde", size=16, weight=ft.FontWeight.BOLD),
             content=ft.Column(
                 [
-                    make_pill(
-                        f"BALAK {i}-{i}",
-                        lambda _, v=i: pilih_balak(v),
-                        bgcolor="#1E293B",
-                        color="#FDE047",
-                        border_color="#475569",
-                        width=260,
-                        height=38,
-                    )[0]
+                    ft.Row(
+                        [
+                            make_pill(
+                                f"BALAK {i}-{i}",
+                                lambda _, v=i: pilih_balak(v),
+                                bgcolor="#1E293B",
+                                color="#FDE047",
+                                border_color="#475569",
+                                expand=True,
+                                height=38,
+                            )[0]
+                        ]
+                    )
                     for i in range(6, -1, -1)
                 ],
                 tight=True,
                 spacing=6,
+                width=280,
             ),
             actions=[make_pill("Tutup", lambda _: close_dlg(dlg), width=90, height=34)[0]],
         )
@@ -1233,16 +1232,16 @@ def main(page: ft.Page):
             content=ft.Column(
                 [
                     ft.Row([btn_oa, btn_ob], spacing=6),
-                    make_pill("Peringatan Ringan", lambda _: minta_konfirmasi_hukum("ringan", "Peringatan Ringan"), width=310, height=36)[0],
-                    make_pill("Penalti +11 Poin ke Lawan", lambda _: minta_konfirmasi_hukum("p11", "Penalti +11 Poin"), bgcolor="#991B1B", width=310, height=36)[0],
-                    make_pill("Penalti +25 Poin ke Lawan", lambda _: minta_konfirmasi_hukum("p25", "Penalti +25 Poin"), bgcolor="#B91C1C", width=310, height=36)[0],
-                    make_pill("Pass Palsu (+50 Poin ke Lawan)", lambda _: minta_konfirmasi_hukum("pass50", "Pass Palsu +50 Poin"), bgcolor="#B45309", width=310, height=36)[0],
-                    make_pill("Pass Palsu Berat (Kalah Set)", lambda _: minta_konfirmasi_hukum("pass_set", "Pass Palsu Berat (Kalah Set)"), bgcolor="#DC2626", width=310, height=36)[0],
-                    make_pill("Walkover / Diskualifikasi (Kalah Laga)", lambda _: minta_konfirmasi_hukum("wo", "Walkover / Kalah Laga"), bgcolor="#7F1D1D", width=310, height=36)[0],
+                    ft.Row([make_pill("Peringatan Ringan", lambda _: minta_konfirmasi_hukum("ringan", "Peringatan Ringan"), expand=True, height=36)[0]]),
+                    ft.Row([make_pill("Penalti +11 Poin ke Lawan", lambda _: minta_konfirmasi_hukum("p11", "Penalti +11 Poin"), bgcolor="#991B1B", expand=True, height=36)[0]]),
+                    ft.Row([make_pill("Penalti +25 Poin ke Lawan", lambda _: minta_konfirmasi_hukum("p25", "Penalti +25 Poin"), bgcolor="#B91C1C", expand=True, height=36)[0]]),
+                    ft.Row([make_pill("Pass Palsu (+50 Poin ke Lawan)", lambda _: minta_konfirmasi_hukum("pass50", "Pass Palsu +50 Poin"), bgcolor="#B45309", expand=True, height=36)[0]]),
+                    ft.Row([make_pill("Pass Palsu Berat (Kalah Set)", lambda _: minta_konfirmasi_hukum("pass_set", "Pass Palsu Berat (Kalah Set)"), bgcolor="#DC2626", expand=True, height=36)[0]]),
+                    ft.Row([make_pill("Walkover / Diskualifikasi (Kalah Laga)", lambda _: minta_konfirmasi_hukum("wo", "Walkover / Kalah Laga"), bgcolor="#7F1D1D", expand=True, height=36)[0]]),
                 ],
                 tight=True,
                 spacing=6,
-                width=320,
+                width=340,
             ),
             actions=[make_pill("Tutup", lambda _: close_dlg(dlg), width=90, height=34)[0]],
         )
@@ -1378,7 +1377,7 @@ def main(page: ft.Page):
         open_dlg(dlg)
 
     # =========================================================================
-    # 3. PREVIEW BERITA ACARA, CATATAN WASIT, GORES TTD (+ TIMESTAMP) & ARSIP
+    # PREVIEW BERITA ACARA, CATATAN WASIT, GORES TTD & ARSIP
     # =========================================================================
     def open_preview_berita_acara(p: dict):
         trigger_sfx("click")
@@ -1472,9 +1471,9 @@ def main(page: ft.Page):
             ],
         )
 
-        btn_ref, lbl_ref = make_pill(f"Wasit: {state['ref_dec']}", None, height=33)
-        btn_red, lbl_red = make_pill(f"Merah: {state['red_dec']}", None, height=33)
-        btn_blu, lbl_blu = make_pill(f"Biru: {state['blue_dec']}", None, height=33)
+        btn_ref, lbl_ref = make_pill(f"Wasit: {state['ref_dec']}", None, expand=True, height=33)
+        btn_red, lbl_red = make_pill(f"Merah: {state['red_dec']}", None, expand=True, height=33)
+        btn_blu, lbl_blu = make_pill(f"Biru: {state['blue_dec']}", None, expand=True, height=33)
         ts_info_txt = ft.Text(size=10.5, color="#94A3B8")
 
         def sync_signs():
@@ -1635,16 +1634,21 @@ def main(page: ft.Page):
                     ft.Text("Catatan Wasit (3 Poin ORADO / Ketik Manual):", size=11.5, weight=ft.FontWeight.BOLD, color="#FDE047"),
                     preset_btns,
                     note_tf,
-                    ft.Row([btn_ref, btn_red, btn_blu], wrap=True, spacing=5),
+                    ft.Row([btn_ref, btn_red, btn_blu], spacing=5),
                     ts_info_txt,
-                    make_pill(
-                        "✍️ Gores Tanda Tangan Langsung (Sentuh / Mouse)",
-                        open_signature_pad,
-                        bgcolor="#7C3AED",
-                        color="#FFFFFF",
-                        height=36,
-                        font_size=12,
-                    )[0],
+                    ft.Row(
+                        [
+                            make_pill(
+                                "✍️ Gores Tanda Tangan Langsung (Sentuh / Mouse)",
+                                open_signature_pad,
+                                bgcolor="#7C3AED",
+                                color="#FFFFFF",
+                                expand=True,
+                                height=36,
+                                font_size=12,
+                            )[0]
+                        ]
+                    ),
                     ft.Container(
                         content=ft.Text(log_preview, size=10.5, selectable=True),
                         bgcolor="#0B0F19",
@@ -1905,11 +1909,24 @@ def main(page: ft.Page):
         ),
     )
 
-    live_status_txt = ft.Text("● LIVE — SET 1 — RONDE 1", size=11.5, weight=ft.FontWeight.W_900, color="#10B981")
+    live_status_txt = ft.Text(
+        "● LIVE — SET 1 — RONDE 1",
+        size=11.5,
+        weight=ft.FontWeight.W_900,
+        color="#10B981",
+        max_lines=1,
+        overflow=ft.TextOverflow.ELLIPSIS,
+    )
     top_round_lbl = ft.Text(size=10.5, weight=ft.FontWeight.BOLD, color="#E2E8F0")
-    autosave_lbl = ft.Text("✓ Siap", size=10, color="#38BDF8", weight=ft.FontWeight.BOLD)
+    autosave_lbl = ft.Text(
+        "✓ Siap",
+        size=10,
+        color="#38BDF8",
+        weight=ft.FontWeight.BOLD,
+        max_lines=1,
+        overflow=ft.TextOverflow.ELLIPSIS,
+    )
 
-    # Saklar 🏆 Resmi | ☕ Santai
     prof_official_pill, prof_official_txt = make_pill(
         "🏆 Resmi",
         lambda _: request_switch_profile("official"),
@@ -1940,7 +1957,6 @@ def main(page: ft.Page):
         content=ft.Row(spacing=3, tight=True, controls=[prof_official_pill, prof_casual_pill]),
     )
 
-    # Rekap Menang Sesi Nongkrong (Khusus Mode Santai)
     casual_session_txt = ft.Text("☕ SESI: 0 - 0", size=10.5, weight=ft.FontWeight.W_900, color="#FDE047")
     casual_reset_pill, _ = make_pill(
         "↻ Reset Sesi",
@@ -2017,18 +2033,18 @@ def main(page: ft.Page):
         bgcolor="#0B111E",
         border=border_all(1, "#1E293B"),
         content=ft.Row(
-            wrap=True,
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
                 ft.Row(
                     spacing=8,
-                    tight=True,
+                    expand=True,
                     controls=[
                         emblem_badge,
                         ft.Column(
                             spacing=2,
                             tight=True,
+                            expand=True,
                             controls=[
                                 live_status_txt,
                                 ft.Row(
@@ -2045,7 +2061,6 @@ def main(page: ft.Page):
                     ],
                 ),
                 ft.Row(
-                    wrap=True,
                     spacing=4,
                     tight=True,
                     controls=[
@@ -2286,7 +2301,14 @@ def main(page: ft.Page):
     x2_pill, x2_txt = make_pill("2x Ujung", toggle_2x, bgcolor="#111827", color="#CBD5E1", height=34, px=10)
     b50_pill, b50_txt = make_pill("+50 Balak", toggle_balak50, bgcolor="#111827", color="#CBD5E1", height=34, px=10)
 
-    deck_hint_txt = ft.Text("🎯 TIM MERAH • Ketuk ▲ untuk input poin", size=11.5, color="#94A3B8", weight=ft.FontWeight.BOLD)
+    deck_hint_txt = ft.Text(
+        "🎯 TIM MERAH • Ketuk ▲ untuk input poin",
+        size=11.5,
+        color="#94A3B8",
+        weight=ft.FontWeight.BOLD,
+        max_lines=1,
+        overflow=ft.TextOverflow.ELLIPSIS,
+    )
     deck_hint_box = ft.GestureDetector(on_tap=toggle_capsule, content=deck_hint_txt)
 
     new_match_pill, _ = make_pill("+ Laga Baru", open_new_match_dialog, bgcolor="#0F3D3E", color="#5EEAD4", border_color="#0D9488", height=34, px=10, tooltip="Mulai Pertandingan Baru")
@@ -2303,16 +2325,17 @@ def main(page: ft.Page):
     )
 
     bottom_row_1 = ft.Row(
-        wrap=True,
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
         controls=[
             ft.Row(
-                wrap=True,
                 spacing=6,
+                tight=True,
                 controls=[sel_a_pill, sel_b_pill, x1_pill, x2_pill, b50_pill, deck_hint_box],
             ),
             ft.Row(
                 spacing=6,
+                tight=True,
                 controls=[new_match_pill, undo_pill, capsule_toggle_pill],
             ),
         ],
@@ -2379,9 +2402,19 @@ def main(page: ft.Page):
         )
         manual_1_13_ctrls.append((mb, mt))
 
-    capsule_row_units = ft.Row(
+    capsule_row_units_top = ft.Row(
         spacing=4,
         controls=[mb for mb, _ in manual_1_13_ctrls],
+    )
+    capsule_row_units_bot = ft.Row(
+        spacing=4,
+        visible=False,
+        controls=[],
+    )
+    capsule_row_units = ft.Column(
+        spacing=4,
+        tight=True,
+        controls=[capsule_row_units_top, capsule_row_units_bot],
     )
 
     typed_pts_tf = ft.TextField(
@@ -2412,7 +2445,6 @@ def main(page: ft.Page):
     typed_pts_tf.on_submit = submit_typed_pts
 
     capsule_row_tools = ft.Row(
-        wrap=True,
         spacing=6,
         controls=[
             typed_pts_tf,
@@ -2456,10 +2488,12 @@ def main(page: ft.Page):
         domino_pip_l.value = str(b_num) if b_num > 1 else ("•" if b_num == 1 else "0")
         domino_pip_r.value = str(b_num) if b_num > 1 else ("•" if b_num == 1 else "0")
 
-        # Responsif HP (< 680px vertikal atas-bawah) vs Desktop/Tablet (berdampingan)
         pw = getattr(page, "width", None) or 1024
         is_mobile = pw < 680
         ordered_cards = [card_b, card_a] if state["swap_sides"] else [card_a, card_b]
+
+        swap_pill.visible = not is_mobile
+        deck_hint_box.visible = not is_mobile
 
         if is_mobile:
             cards_row.visible = False
@@ -2468,6 +2502,9 @@ def main(page: ft.Page):
             cards_col.controls = ordered_cards
             score_a_lbl.size = 64
             score_b_lbl.size = 64
+            capsule_row_units_top.controls = [mb for mb, _ in manual_1_13_ctrls[:7]]
+            capsule_row_units_bot.controls = [mb for mb, _ in manual_1_13_ctrls[7:]]
+            capsule_row_units_bot.visible = True
         else:
             cards_col.visible = False
             cards_col.controls.clear()
@@ -2475,15 +2512,16 @@ def main(page: ft.Page):
             cards_row.controls = ordered_cards
             score_a_lbl.size = 90
             score_b_lbl.size = 90
+            capsule_row_units_top.controls = [mb for mb, _ in manual_1_13_ctrls]
+            capsule_row_units_bot.controls = []
+            capsule_row_units_bot.visible = False
 
-        # Mode Siang Putih Bersih vs Mode Malam (Kartu Skor Merah & Biru tetap)
         page.bgcolor = "#FFFFFF" if day else "#060A12"
         top_bar.bgcolor = "#FFFFFF" if day else "#0B111E"
         top_bar.border = border_all(1.5, "#CBD5E1") if day else border_all(1, "#1E293B")
         top_round_lbl.color = "#0F172A" if day else "#E2E8F0"
         emblem_badge.bgcolor = "#FFFFFF" if day else "#0F172A"
 
-        # Saklar Profil 🏆 Resmi | ☕ Santai
         profile_switcher_box.bgcolor = "#F1F5F9" if day else "#0F172A"
         profile_switcher_box.border = border_all(1, "#CBD5E1") if day else border_all(1, "#334155")
         prof_official_pill.bgcolor = "#10B981" if not casual else "transparent"
@@ -2491,7 +2529,6 @@ def main(page: ft.Page):
         prof_casual_pill.bgcolor = "#F59E0B" if casual else "transparent"
         prof_casual_txt.color = "#451A03" if casual else ("#475569" if day else "#94A3B8")
 
-        # Tampilan Khusus Mode Santai vs Mode Resmi
         timer_group.visible = not casual
         ba_pill.visible = not casual
         casual_session_group.visible = casual
