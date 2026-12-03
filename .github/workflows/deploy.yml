@@ -41,9 +41,7 @@ jobs:
             cp icon.png assets/icons/icon-maskable-192.png
             cp icon.png assets/icons/icon-maskable-512.png
           fi
-          REQ_FLAG=""
-          [ -f requirements.txt ] && REQ_FLAG="--requirements requirements.txt"
-          flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101" --assets assets $REQ_FLAG
+          flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101" --assets assets
           cp web/orado_fx.js dist/orado_fx.js
           if [ -f icon.png ]; then
             mkdir -p dist/icons
