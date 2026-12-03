@@ -31,14 +31,32 @@ jobs:
 
       - name: Publish Flet Web
         run: |
-          mkdir -p assets
-          [ -f icon.png ] && cp icon.png assets/icon.png
-          flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101" --assets assets
+          mkdir -p assets/icons
+          if [ -f icon.png ]; then
+            cp icon.png assets/icon.png
+            cp icon.png assets/splash.png
+            cp icon.png assets/favicon.png
+            cp icon.png assets/icons/icon-192.png
+            cp icon.png assets/icons/icon-512.png
+            cp icon.png assets/icons/icon-maskable-192.png
+            cp icon.png assets/icons/icon-maskable-512.png
+          fi
+          REQ_FLAG=""
+          [ -f requirements.txt ] && REQ_FLAG="--requirements requirements.txt"
+          flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101" --assets assets $REQ_FLAG
           cp web/orado_fx.js dist/orado_fx.js
+          if [ -f icon.png ]; then
+            mkdir -p dist/icons
+            cp icon.png dist/favicon.png
+            cp icon.png dist/icons/icon-192.png
+            cp icon.png dist/icons/icon-512.png
+            cp icon.png dist/icons/icon-maskable-192.png
+            cp icon.png dist/icons/icon-maskable-512.png
+          fi
           python3 -c '
           p = "dist/index.html"
           s = open(p, encoding="utf-8").read()
-          tag = "<script src=\"orado_fx.js\"></script>\n</body>"
+          tag = "<script>if(\"serviceWorker\" in navigator){navigator.serviceWorker.getRegistrations().then(r=>r.forEach(w=>w.unregister()));}</script>\n<script src=\"orado_fx.js\"></script>\n</body>"
           s = s.replace("</body>", tag) if "</body>" in s else (s + "\n<script src=\"orado_fx.js\"></script>")
           open(p, "w", encoding="utf-8").write(s)
           '
@@ -58,4 +76,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-        
