@@ -30,7 +30,20 @@ jobs:
         run: pip install --upgrade pip "flet==0.28.3"
 
       - name: Publish Flet Web
-        run: flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101"
+        run: |
+          if [ -d "assets" ]; then
+            flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101" --assets assets
+          else
+            flet publish main.py --base-url "/${{ github.event.repository.name }}/" --app-name "ORADO Domino 101"
+          fi
+          cp web/orado_fx.js dist/orado_fx.js
+          python3 -c '
+          p = "dist/index.html"
+          s = open(p, encoding="utf-8").read()
+          tag = "<script src=\"orado_fx.js\"></script>\n</body>"
+          s = s.replace("</body>", tag) if "</body>" in s else (s + "\n<script src=\"orado_fx.js\"></script>")
+          open(p, "w", encoding="utf-8").write(s)
+          '
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
