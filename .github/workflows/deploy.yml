@@ -39,7 +39,7 @@ jobs:
             --app-short-name "ORADO 101" \
             --app-description "Papan Skor Resmi ORADO Domino 101"
 
-      - name: Install ORADO FX bridge & replace icons
+      - name: Install ORADO FX bridge, fix base href & replace icons
         run: |
           mkdir -p dist/icons dist/assets
           cp web/orado_fx.js dist/orado_fx.js
@@ -55,20 +55,29 @@ jobs:
           fi
 
           python - << 'EOF'
+          import re
           from pathlib import Path
 
           html_path = Path("dist/index.html")
           html = html_path.read_text(encoding="utf-8")
 
-          if '<base href="/">' in html:
-              html = html.replace('<base href="/">', '<base href="/ORADO-Domino-101/">', 1)
+          html, n = re.subn(
+              r'<base\s+href=["\'][^"\']*["\']\s*/?>',
+              '<base href="/ORADO-Domino-101/">',
+              html,
+              count=1,
+              flags=re.IGNORECASE,
+          )
+          if n == 0 and "<head>" in html:
+              html = html.replace("<head>", '<head>\n  <base href="/ORADO-Domino-101/">', 1)
 
-          icon_tags = (
+          head_inject = (
               '<link rel="icon" type="image/png" href="favicon.png">\n'
               '<link rel="apple-touch-icon" href="favicon.png">\n'
+              '<script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(sw){sw.unregister();});});}</script>\n'
           )
-          if "</head>" in html and "favicon.png" not in html:
-              html = html.replace("</head>", icon_tags + "</head>", 1)
+          if "</head>" in html:
+              html = html.replace("</head>", head_inject + "</head>", 1)
 
           fx_tag = '<script src="orado_fx.js"></script>\n'
           if "orado_fx.js" not in html:
@@ -78,6 +87,8 @@ jobs:
                   html += "\n" + fx_tag
 
           html_path.write_text(html, encoding="utf-8")
+          assert '<base href="/ORADO-Domino-101/">' in html, "Base href gagal diset!"
+          print("VERIFIED dist/index.html base href & assets OK")
           EOF
 
       - name: Setup Pages
