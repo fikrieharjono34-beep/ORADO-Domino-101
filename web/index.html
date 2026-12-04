@@ -1,0 +1,47 @@
+<script>
+(function() {
+  let cachedIdVoice = null;
+  let audioUnlocked = false;
+
+  function loadVoices() {
+    if (!("speechSynthesis" in window)) return;
+    const list = window.speechSynthesis.getVoices();
+    cachedIdVoice =
+      list.find(v => v.lang && v.lang.toLowerCase().includes("id-id")) ||
+      list.find(v => v.lang && v.lang.toLowerCase().startsWith("id")) ||
+      null;
+  }
+
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  // Unlock & warm-up audio/TTS seketika pada sentuhan/klik pertama agar tidak delay
+  function unlockSpeechOnce() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    if ("speechSynthesis" in window) {
+      loadVoices();
+      const warm = new SpeechSynthesisUtterance(" ");
+      warm.volume = 0;
+      window.speechSynthesis.speak(warm);
+    }
+  }
+  window.addEventListener("pointerdown", unlockSpeechOnce, { once: true, passive: true });
+
+  window.oradoSpeakFast = function(text) {
+    if (!("speechSynthesis" in window) || !text) return;
+    window.speechSynthesis.cancel();
+    // Jeda mikro 15ms mencegah bug Chrome yang menahan speak() setelah cancel()
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "id-ID";
+      if (cachedIdVoice) u.voice = cachedIdVoice;
+      u.rate = 1.15;
+      u.pitch = 1.0;
+      window.speechSynthesis.speak(u);
+    }, 15);
+  };
+})();
+</script>
