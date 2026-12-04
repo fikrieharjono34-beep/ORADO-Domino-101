@@ -39,7 +39,9 @@ jobs:
             --app-short-name "ORADO 101" \
             --app-description "Papan Skor Resmi ORADO Domino 101"
 
-      - name: Install ORADO FX bridge & replace ALL Flet icons + SVG splash
+      - name: Install ORADO FX bridge & replace ALL Flet icons + 200px splash logo
+        env:
+          BUILD_SHA: ${{ github.sha }}
         run: |
           mkdir -p dist/icons dist/assets
           cp web/orado_fx.js dist/orado_fx.js
@@ -47,9 +49,12 @@ jobs:
           python - << 'EOF'
           import base64
           import json
+          import os
           import re
           import shutil
           from pathlib import Path
+
+          sha = os.environ.get("BUILD_SHA", "v1")[:8]
 
           logo_candidates = [
               Path("assets/icon.png"),
@@ -68,22 +73,18 @@ jobs:
           b64_logo = base64.b64encode(logo_src.read_bytes()).decode("ascii")
           data_uri = f"data:image/png;base64,{b64_logo}"
 
-          # 1. Timpa SEMUA file raster (.png/.jpg/.webp) di dist/
           for existing in Path("dist").rglob("*"):
               if existing.is_file() and existing.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
                   shutil.copyfile(logo_src, existing)
 
-          # 2. Timpa SEMUA file .svg di dist/ (termasuk logo Flet pink-biru) dengan SVG pembungkus logo ORADO
           svg_wrapper = (
-              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">'
+              '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">'
               f'<image href="{data_uri}" width="200" height="200" preserveAspectRatio="xMidYMid meet"/>'
               '</svg>'
           )
           for svg_file in Path("dist").rglob("*.svg"):
               svg_file.write_text(svg_wrapper, encoding="utf-8")
-              print(f"Replaced SVG: {svg_file}")
 
-          # 3. Pastikan path standar terisi
           for dst in [
               Path("dist/icon.png"),
               Path("dist/logo.png"),
@@ -97,21 +98,19 @@ jobs:
               dst.parent.mkdir(parents=True, exist_ok=True)
               shutil.copyfile(logo_src, dst)
 
-          # 4. Update manifest.json
           manifest_path = Path("dist/manifest.json")
           if manifest_path.is_file():
               mf = json.loads(manifest_path.read_text(encoding="utf-8"))
               mf["name"] = "ORADO Domino 101"
               mf["short_name"] = "ORADO 101"
               mf["icons"] = [
-                  {"src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png"},
-                  {"src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png"},
-                  {"src": "icons/Icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
-                  {"src": "icons/Icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+                  {"src": f"icons/Icon-192.png?v={sha}", "sizes": "192x192", "type": "image/png"},
+                  {"src": f"icons/Icon-512.png?v={sha}", "sizes": "512x512", "type": "image/png"},
+                  {"src": f"icons/Icon-maskable-192.png?v={sha}", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+                  {"src": f"icons/Icon-maskable-512.png?v={sha}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
               ]
               manifest_path.write_text(json.dumps(mf, indent=2), encoding="utf-8")
 
-          # 5. Patch index.html
           html_path = Path("dist/index.html")
           html = html_path.read_text(encoding="utf-8")
 
@@ -127,33 +126,43 @@ jobs:
 
           html = re.sub(
               r'<link\s+rel=["\'](?:shortcut\s+)?icon["\'][^>]*>',
-              '<link rel="icon" type="image/png" href="favicon.png">',
+              f'<link rel="icon" type="image/png" href="favicon.png?v={sha}">',
               html,
               flags=re.IGNORECASE,
           )
           html = re.sub(
               r'<link\s+rel=["\']apple-touch-icon["\'][^>]*>',
-              '<link rel="apple-touch-icon" href="favicon.png">',
+              f'<link rel="apple-touch-icon" href="favicon.png?v={sha}">',
               html,
               flags=re.IGNORECASE,
           )
           html = re.sub(
               r'<img\b[^>]*>',
-              f'<img src="{data_uri}" alt="ORADO Domino 101" style="width:110px;height:110px;object-fit:contain;border-radius:20px;">',
+              f'<img src="{data_uri}" alt="ORADO Domino 101" style="width:200px!important;height:200px!important;max-width:200px!important;max-height:200px!important;opacity:1!important;animation:none!important;object-fit:contain!important;">',
               html,
               flags=re.IGNORECASE,
           )
 
+          splash_css = (
+              '<style>'
+              'body{background:#060A12!important}'
+              '#loading,.loading{display:flex!important;align-items:center!important;justify-content:center!important;width:100vw!important;height:100vh!important}'
+              '#loading img,#loading svg,.loading img,.loading svg,img[alt="ORADO Domino 101"]{'
+              'width:200px!important;height:200px!important;max-width:200px!important;max-height:200px!important;'
+              'opacity:1!important;animation:none!important;object-fit:contain!important;'
+              '}'
+              '</style>\n'
+          )
           head_inject = (
-              '<link rel="icon" type="image/png" href="favicon.png">\n'
-              '<link rel="apple-touch-icon" href="favicon.png">\n'
-              '<style>body{background:#060A12!important}</style>\n'
+              f'<link rel="icon" type="image/png" href="favicon.png?v={sha}">\n'
+              f'<link rel="apple-touch-icon" href="favicon.png?v={sha}">\n'
+              + splash_css +
               '<script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(sw){sw.unregister();});});}</script>\n'
           )
           if "</head>" in html:
               html = html.replace("</head>", head_inject + "</head>", 1)
 
-          fx_tag = '<script src="orado_fx.js"></script>\n'
+          fx_tag = f'<script src="orado_fx.js?v={sha}"></script>\n'
           if "orado_fx.js" not in html:
               if "</body>" in html:
                   html = html.replace("</body>", fx_tag + "</body>", 1)
@@ -162,7 +171,7 @@ jobs:
 
           html_path.write_text(html, encoding="utf-8")
           assert '<base href="/ORADO-Domino-101/">' in html
-          print("ALL PNG & SVG SPLASH REPLACED OK")
+          print(f"SPLASH 200PX & CACHE-BUSTED v={sha} OK")
           EOF
 
       - name: Setup Pages
