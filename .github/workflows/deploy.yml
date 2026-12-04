@@ -1,4 +1,4 @@
-name: Deploy ORADO Domino 101 to GitHub Pages
+name: Build & Deploy ORADO Domino 101 to GitHub Pages
 
 on:
   push:
@@ -12,13 +12,11 @@ permissions:
 
 concurrency:
   group: "pages"
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build ORADO Domino 101
+  build-and-deploy:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,129 +29,61 @@ jobs:
       - name: Install Flet
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "flet==0.28.3"
+          pip install "flet==0.28.3"
 
-      - name: Prepare assets
-        shell: bash
+      - name: Publish Flet Web App
         run: |
-          set -e
-          mkdir -p assets/icons
-          LOGO_SRC=""
-          if [ -f "icon.png" ]; then
-            LOGO_SRC="icon.png"
-          else
-            LOGO_SRC=$(find . \
-              -path "./.git" -prune -o \
-              -path "./assets" -prune -o \
-              -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) \
-              -print | head -n 1 || true)
-          fi
-
-          if [ -n "$LOGO_SRC" ]; then
-            echo "Logo ditemukan: $LOGO_SRC"
-            cp "$LOGO_SRC" assets/icon.png
-            cp "$LOGO_SRC" assets/splash.png
-            cp "$LOGO_SRC" assets/favicon.png
-            cp "$LOGO_SRC" assets/icons/icon-192.png
-            cp "$LOGO_SRC" assets/icons/icon-512.png
-            cp "$LOGO_SRC" assets/icons/Icon-192.png
-            cp "$LOGO_SRC" assets/icons/Icon-512.png
-            cp "$LOGO_SRC" assets/icons/icon-maskable-192.png
-            cp "$LOGO_SRC" assets/icons/icon-maskable-512.png
-            cp "$LOGO_SRC" assets/icons/Icon-maskable-192.png
-            cp "$LOGO_SRC" assets/icons/Icon-maskable-512.png
-          else
-            echo "Tidak ada logo PNG/JPG yang ditemukan."
-          fi
-
-      - name: Verify ORADO JavaScript
-        shell: bash
-        run: |
-          set -e
-          if [ ! -f "web/orado_fx.js" ]; then
-            echo "ERROR: web/orado_fx.js tidak ditemukan."
-            exit 1
-          fi
-          echo "orado_fx.js ditemukan."
-          wc -l web/orado_fx.js
-
-      - name: Publish Flet Web
-        run: |
-          set -e
           flet publish main.py \
-            --base-url "/${{ github.event.repository.name }}/" \
             --app-name "ORADO Domino 101" \
-            --assets assets \
-            --distpath dist
+            --app-short-name "ORADO 101" \
+            --app-description "Papan Skor Resmi ORADO Domino 101"
 
-      - name: Install ORADO FX bridge & ensure icons
-        shell: bash
+      - name: Install ORADO FX bridge & replace icons
         run: |
-          set -e
-          mkdir -p dist/icons
+          mkdir -p dist/icons dist/assets
+          cp web/orado_fx.js dist/orado_fx.js
+
           if [ -f "assets/icon.png" ]; then
             cp assets/icon.png dist/icon.png
+            cp assets/icon.png dist/assets/icon.png
             cp assets/icon.png dist/favicon.png
-            cp assets/icon.png dist/splash.png
             cp assets/icon.png dist/icons/Icon-192.png
             cp assets/icon.png dist/icons/Icon-512.png
             cp assets/icon.png dist/icons/Icon-maskable-192.png
             cp assets/icon.png dist/icons/Icon-maskable-512.png
           fi
 
-          cp web/orado_fx.js dist/orado_fx.js
-          python3 -c '
+          python - << 'EOF'
           from pathlib import Path
-          path = Path("dist/index.html")
-          if not path.exists():
-              raise SystemExit("ERROR: dist/index.html tidak ditemukan.")
-          html = path.read_text(encoding="utf-8")
-          if "src=\"orado_fx.js\"" not in html:
-              injection = """
-          <script>
-          if ("serviceWorker" in navigator) {
-              navigator.serviceWorker.getRegistrations()
-                  .then(function(registrations) {
-                      registrations.forEach(function(registration) {
-                          registration.unregister();
-                      });
-                  })
-                  .catch(function() {});
-          }
-          </script>
-          <script src="orado_fx.js"></script>
-          """
+
+          html_path = Path("dist/index.html")
+          html = html_path.read_text(encoding="utf-8")
+
+          icon_tags = (
+              '<link rel="icon" type="image/png" href="./favicon.png">\n'
+              '<link rel="apple-touch-icon" href="./favicon.png">\n'
+          )
+          if "</head>" in html and "favicon.png" not in html:
+              html = html.replace("</head>", icon_tags + "</head>", 1)
+
+          fx_tag = '<script src="./orado_fx.js"></script>\n'
+          if "orado_fx.js" not in html:
               if "</body>" in html:
-                  html = html.replace("</body>", injection + "\n</body>", 1)
+                  html = html.replace("</body>", fx_tag + "</body>", 1)
               else:
-                  html += "\n" + injection
-              path.write_text(html, encoding="utf-8")
-          print("ORADO FX bridge berhasil dipasang.")
-          '
+                  html += "\n" + fx_tag
 
-      - name: Verify published files
-        shell: bash
-        run: |
-          set -e
-          echo "=== DIST ==="
-          find dist -maxdepth 3 -type f | sort
-          test -f dist/index.html
-          test -f dist/orado_fx.js
-          echo "OK: dist/index.html & dist/orado_fx.js"
+          html_path.write_text(html, encoding="utf-8")
+          EOF
 
-      - name: Upload Pages artifact
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: "dist"
 
-  deploy:
-    name: Deploy ORADO Domino 101
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
