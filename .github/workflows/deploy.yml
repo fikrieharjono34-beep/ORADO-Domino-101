@@ -34,6 +34,7 @@ jobs:
       - name: Publish Flet Web App
         run: |
           flet publish main.py \
+            --base-url /ORADO-Domino-101/ \
             --app-name "ORADO Domino 101" \
             --app-short-name "ORADO 101" \
             --app-description "Papan Skor Resmi ORADO Domino 101"
@@ -59,14 +60,17 @@ jobs:
           html_path = Path("dist/index.html")
           html = html_path.read_text(encoding="utf-8")
 
+          if '<base href="/">' in html:
+              html = html.replace('<base href="/">', '<base href="/ORADO-Domino-101/">', 1)
+
           icon_tags = (
-              '<link rel="icon" type="image/png" href="./favicon.png">\n'
-              '<link rel="apple-touch-icon" href="./favicon.png">\n'
+              '<link rel="icon" type="image/png" href="favicon.png">\n'
+              '<link rel="apple-touch-icon" href="favicon.png">\n'
           )
           if "</head>" in html and "favicon.png" not in html:
               html = html.replace("</head>", icon_tags + "</head>", 1)
 
-          fx_tag = '<script src="./orado_fx.js"></script>\n'
+          fx_tag = '<script src="orado_fx.js"></script>\n'
           if "orado_fx.js" not in html:
               if "</body>" in html:
                   html = html.replace("</body>", fx_tag + "</body>", 1)
