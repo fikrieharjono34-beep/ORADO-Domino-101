@@ -6,6 +6,7 @@
   var STORAGE_KEY = "ORADO_DOMINO_101_AUTOSAVE_V1";
   var state = {
     audioCtx: null,
+    compressor: null,
     soundUnlocked: false,
     speechUnlocked: false,
     lastSeq: -1,
@@ -18,97 +19,135 @@
     sigTs: ""
   };
 
-  function ensureAudio(callback) {
+  function hideUnlockButton() {
+    var badge = document.getElementById("orado-sound-unlock");
+    if (badge) badge.style.display = "none";
+  }
+
+  function unlockMobileWebAudio(ctx) {
+    try {
+      var buf = ctx.createBuffer(1, 1, 22050);
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (e) {}
+  }
+
+  function ensureAudio(callback, fromUserGesture) {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      if (!state.audioCtx) state.audioCtx = new AC();
+      if (!state.audioCtx) {
+        state.audioCtx = new AC();
+        if (state.audioCtx.createDynamicsCompressor) {
+          state.compressor = state.audioCtx.createDynamicsCompressor();
+          state.compressor.threshold.setValueAtTime(-18, state.audioCtx.currentTime);
+          state.compressor.knee.setValueAtTime(24, state.audioCtx.currentTime);
+          state.compressor.ratio.setValueAtTime(6, state.audioCtx.currentTime);
+          state.compressor.attack.setValueAtTime(0.005, state.audioCtx.currentTime);
+          state.compressor.release.setValueAtTime(0.15, state.audioCtx.currentTime);
+          state.compressor.connect(state.audioCtx.destination);
+        }
+      }
 
-      var badge = document.getElementById("orado-sound-unlock");
-      if (badge) badge.style.display = "none";
+      if (fromUserGesture) {
+        unlockMobileWebAudio(state.audioCtx);
+      }
 
       if (state.audioCtx.state === "suspended") {
         state.audioCtx.resume().then(function () {
-          state.soundUnlocked = true;
-          if (typeof callback === "function") callback(state.audioCtx);
+          if (state.audioCtx.state === "running") {
+            state.soundUnlocked = true;
+            hideUnlockButton();
+            if (typeof callback === "function") callback(state.audioCtx);
+          }
         }).catch(function () {});
         return state.audioCtx;
       }
 
-      state.soundUnlocked = true;
-      if (typeof callback === "function") callback(state.audioCtx);
+      if (state.audioCtx.state === "running") {
+        state.soundUnlocked = true;
+        hideUnlockButton();
+        if (typeof callback === "function") callback(state.audioCtx);
+      }
       return state.audioCtx;
     } catch (e) {
       return null;
     }
   }
 
-  function unlockSpeech() {
-    if (state.speechUnlocked) return;
+  function unlockSpeech(forcePrimer) {
     try {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.getVoices();
-        var silentUtter = new SpeechSynthesisUtterance(" ");
-        silentUtter.volume = 0;
-        window.speechSynthesis.speak(silentUtter);
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.getVoices();
+      if (state.speechUnlocked && !forcePrimer) return;
+      window.speechSynthesis.cancel();
+      var primer = new SpeechSynthesisUtterance(".");
+      primer.volume = 0.02;
+      primer.rate = 10;
+      primer.onend = function () {
         state.speechUnlocked = true;
-      }
+      };
+      window.speechSynthesis.speak(primer);
+      state.speechUnlocked = true;
     } catch (e) {}
   }
 
   function tone(freq, dur, type, vol, delay) {
     ensureAudio(function (ctx) {
-      if (!ctx) return;
+      if (!ctx || ctx.state !== "running") return;
       try {
         var t0 = ctx.currentTime + (delay || 0);
         var d = dur || 0.16;
         var osc = ctx.createOscillator();
         var gain = ctx.createGain();
+        var outNode = state.compressor || ctx.destination;
         osc.type = type || "triangle";
         osc.frequency.setValueAtTime(freq, t0);
         gain.gain.setValueAtTime(0.001, t0);
-        gain.gain.exponentialRampToValueAtTime(vol || 0.42, t0 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(Math.min(0.85, (vol || 0.45) * 1.25), t0 + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, t0 + d);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(outNode);
         osc.start(t0);
         osc.stop(t0 + d + 0.02);
       } catch (e) {}
-    });
+    }, false);
   }
 
   function playSfx(key) {
     if (key === "click") {
-      tone(740, 0.09, "triangle", 0.32, 0);
+      tone(740, 0.09, "triangle", 0.36, 0);
     } else if (key === "beep") {
-      tone(880, 0.13, "triangle", 0.42, 0);
+      tone(880, 0.13, "triangle", 0.46, 0);
     } else if (key === "tick_321") {
-      tone(980, 0.11, "square", 0.36, 0);
+      tone(980, 0.11, "square", 0.4, 0);
     } else if (key === "sfx_score_pop") {
-      tone(523.25, 0.14, "triangle", 0.46, 0);
-      tone(783.99, 0.22, "triangle", 0.5, 0.08);
+      tone(523.25, 0.14, "triangle", 0.5, 0);
+      tone(783.99, 0.22, "triangle", 0.54, 0.08);
     } else if (key === "sfx_big_score") {
-      tone(523.25, 0.14, "sawtooth", 0.42, 0);
-      tone(659.25, 0.14, "sawtooth", 0.42, 0.09);
-      tone(783.99, 0.16, "sawtooth", 0.46, 0.18);
-      tone(1046.5, 0.34, "triangle", 0.54, 0.27);
+      tone(523.25, 0.14, "sawtooth", 0.46, 0);
+      tone(659.25, 0.14, "sawtooth", 0.46, 0.09);
+      tone(783.99, 0.16, "sawtooth", 0.5, 0.18);
+      tone(1046.5, 0.34, "triangle", 0.58, 0.27);
     } else if (key === "sfx_combo") {
-      tone(620, 0.12, "triangle", 0.42, 0);
-      tone(930, 0.18, "triangle", 0.46, 0.07);
+      tone(620, 0.12, "triangle", 0.46, 0);
+      tone(930, 0.18, "triangle", 0.5, 0.07);
     } else if (key === "sfx_whistle") {
-      tone(2750, 0.24, "sine", 0.42, 0);
-      tone(2880, 0.28, "sine", 0.42, 0.26);
+      tone(2750, 0.24, "sine", 0.46, 0);
+      tone(2880, 0.28, "sine", 0.46, 0.26);
     } else if (key === "sfx_beradu") {
-      tone(180, 0.2, "sawtooth", 0.48, 0);
-      tone(110, 0.3, "square", 0.48, 0.09);
+      tone(180, 0.2, "sawtooth", 0.52, 0);
+      tone(110, 0.3, "square", 0.52, 0.09);
     } else if (key === "sfx_apollo" || key === "sfx_7balak") {
-      tone(392, 0.15, "sawtooth", 0.44, 0);
-      tone(523.25, 0.15, "sawtooth", 0.44, 0.11);
-      tone(659.25, 0.15, "sawtooth", 0.44, 0.22);
-      tone(1046.5, 0.48, "triangle", 0.55, 0.33);
+      tone(392, 0.15, "sawtooth", 0.48, 0);
+      tone(523.25, 0.15, "sawtooth", 0.48, 0.11);
+      tone(659.25, 0.15, "sawtooth", 0.48, 0.22);
+      tone(1046.5, 0.48, "triangle", 0.6, 0.33);
     } else {
-      tone(587.33, 0.14, "triangle", 0.4, 0);
-      tone(880, 0.2, "triangle", 0.44, 0.09);
+      tone(587.33, 0.14, "triangle", 0.44, 0);
+      tone(880, 0.2, "triangle", 0.48, 0.09);
     }
   }
 
@@ -133,13 +172,13 @@
     wo: "Walkover! Pertandingan dimenangkan tim lawan.",
     "10_detik": "Sisa waktu sepuluh detik.",
     waktu_habis: "Waktu giliran habis!",
-    balak_0: "Pembuka balak kosong kosong.",
-    balak_1: "Pembuka balak satu satu.",
-    balak_2: "Pembuka balak dua dua.",
-    balak_3: "Pembuka balak tiga tiga.",
-    balak_4: "Pembuka balak empat empat.",
-    balak_5: "Pembuka balak lima lima.",
-    balak_6: "Pembuka balak enam enam."
+    balak_0: "Pembuka set baru, balak kosong kosong.",
+    balak_1: "Pembuka set baru, balak satu satu.",
+    balak_2: "Pembuka set baru, balak dua dua.",
+    balak_3: "Pembuka set baru, balak tiga tiga.",
+    balak_4: "Pembuka set baru, balak empat empat.",
+    balak_5: "Pembuka set baru, balak lima lima.",
+    balak_6: "Pembuka set baru, balak enam enam."
   };
 
   function speakVoice(key) {
@@ -147,24 +186,32 @@
       if (!("speechSynthesis" in window)) return;
       var text = VOICE_MAP[key];
       if (!text) return;
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = "id-ID";
-      u.rate = 1.05;
+      u.rate = 1.03;
       u.pitch = 1.02;
       u.volume = 1.0;
+
       var voices = window.speechSynthesis.getVoices() || [];
+      var foundId = null;
       for (var i = 0; i < voices.length; i++) {
-        if ((voices[i].lang || "").toLowerCase().indexOf("id") !== -1) {
-          u.voice = voices[i];
+        var vLang = (voices[i].lang || "").toLowerCase();
+        if (vLang.indexOf("id") !== -1) {
+          foundId = voices[i];
           break;
         }
+      }
+      if (foundId) {
+        u.voice = foundId;
+        u.lang = foundId.lang || "id-ID";
       }
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
 
-  // Canvas Efek Petir & Partikel 60fps
   var canvas = document.createElement("canvas");
   canvas.id = "orado-fx-canvas";
   canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9997;";
@@ -247,9 +294,6 @@
   }
   requestAnimationFrame(tickFx);
 
-  // ===========================================================================
-  // AUTO-SAVE LOCALSTORAGE & RECOVERY SAFETY DIALOG
-  // ===========================================================================
   var initialSavedSnapshot = null;
   try {
     var rawSaved = localStorage.getItem(STORAGE_KEY);
@@ -312,9 +356,6 @@
     };
   }
 
-  // ===========================================================================
-  // KANVAS GORES TANDA TANGAN LANGSUNG (SENTUH ANDROID/IOS & MOUSE DESKTOP)
-  // ===========================================================================
   function openSignaturePadModal(meta) {
     var old = document.getElementById("orado-sig-modal");
     if (old) old.remove();
@@ -603,20 +644,25 @@
 
   var btn = document.createElement("button");
   btn.id = "orado-sound-unlock";
-  btn.innerHTML = "🔊 Ketuk Aktifkan Suara Wasit";
-  btn.style.cssText = "position:fixed;top:48px;right:14px;z-index:9999;background:#1E293B;color:#FDE047;border:1.5px solid #F59E0B;border-radius:999px;padding:6px 14px;font-weight:700;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.45);";
+  btn.innerHTML = "🔊 Aktifkan Suara HP";
+  btn.style.cssText = "position:fixed;bottom:54px;right:12px;z-index:9999;background:#1E293B;color:#FDE047;border:1.5px solid #F59E0B;border-radius:999px;padding:7px 14px;font-weight:800;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.55);";
   btn.onclick = function () {
-    ensureAudio();
-    unlockSpeech();
-    playSfx("sfx_big_score");
-    speakVoice("skor_besar");
+    ensureAudio(function () {
+      playSfx("sfx_big_score");
+    }, true);
+    unlockSpeech(true);
+    setTimeout(function () {
+      speakVoice("skor_besar");
+    }, 80);
   };
   document.body.appendChild(btn);
 
-  function onFirstGesture() {
-    ensureAudio();
-    unlockSpeech();
+  function onMobileUserGesture() {
+    ensureAudio(null, true);
+    unlockSpeech(false);
   }
-  document.addEventListener("pointerdown", onFirstGesture, { passive: true });
-  document.addEventListener("click", onFirstGesture, { passive: true });
+  document.addEventListener("touchstart", onMobileUserGesture, { capture: true, passive: true });
+  document.addEventListener("touchend", onMobileUserGesture, { capture: true, passive: true });
+  document.addEventListener("pointerup", onMobileUserGesture, { capture: true, passive: true });
+  document.addEventListener("click", onMobileUserGesture, { capture: true, passive: true });
 })();
