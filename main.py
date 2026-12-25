@@ -99,6 +99,9 @@ def main(page: ft.Page):
         "ref_ts": "",
         "red_ts": "",
         "blue_ts": "",
+        "ref_reason": "",
+        "red_reason": "",
+        "blue_reason": "",
         "ref_note": "",
         "sig_strokes": {"ref": [], "red": [], "blue": []},
         "status_label": "PERTANDINGAN BERLANGSUNG",
@@ -446,6 +449,9 @@ def main(page: ft.Page):
             "blue_name": state["blue_name"],
             "blue_dec": state["blue_dec"],
             "blue_ts": state["blue_ts"],
+            "ref_reason": state["ref_reason"], 
+            "red_reason": state["red_reason"], 
+            "blue_reason": state["blue_reason"],
             "ref_note": state["ref_note"],
             "sig_strokes": state["sig_strokes"],
             "set_summary": list(state["set_summary"]),
@@ -488,6 +494,9 @@ def main(page: ft.Page):
             "blue_name": state["blue_name"],
             "blue_dec": state["blue_dec"],
             "blue_ts": state["blue_ts"],
+            "ref_reason": state["ref_reason"], 
+            "red_reason": state["red_reason"], 
+            "blue_reason": state["blue_reason"],
             "sig_strokes": state["sig_strokes"],
             "set_summary": list(state["set_summary"]),
             "logs": list(state["logs"]),
@@ -627,9 +636,9 @@ def main(page: ft.Page):
         state["x2_mode"] = False
         state["balak50_mode"] = False
         state["capsule_open"] = False
-        if advance_balak:
-            state["balak_num"] = (state["balak_num"] + 1) % 7
-
+        # Setiap ganti set baru (Ronde 1), balak wajib reset ke 0-0
+        state["balak_num"] = 0
+        
         trigger_sfx("sfx_big_score", immediate=False)
         trigger_voice(f"menang_set_balak_{state['balak_num']}", immediate=True)
         trigger_lightning(side)
@@ -1827,22 +1836,104 @@ def main(page: ft.Page):
         active_path = {"obj": None, "pts": None}
         name_lbl = ft.Text(role_title, size=12, weight=ft.FontWeight.W_700, color="#F8FAFC")
         status_badge_txt = ft.Text("TERKUNCI", size=10, weight=ft.FontWeight.BOLD, color=accent_hex)
-        status_badge = ft.Container(padding=pad(8, 3, 8, 3), border_radius=999, bgcolor="#26FFFFFF", content=status_badge_txt)
-        canvas_ctrl = cv.Canvas(shapes=[], expand=True)
+        status_badge = ft.Container(
+            padding=pad(8, 3, 8, 3),
+            border_radius=999,
+            bgcolor="#26FFFFFF",
+            content=status_badge_txt,
+        )
+
+        # --- Pertanyaan Persetujuan + Input Alasan ---
+        agree_sel = {"val": "SETUJU"}
+        btn_setuju, lbl_setuju, _ = make_btn(
+            "Setuju",
+            None,
+            bgcolor="#10B981",
+            color="#052E16",
+            expand=True,
+            height=30,
+            font_size=11,
+            radius=8,
+        )
+        btn_tidak, lbl_tidak, _ = make_btn(
+            "Tidak Setuju",
+            None,
+            bgcolor="#18FFFFFF",
+            color="#CBD5E1",
+            border_color="#26FFFFFF",
+            expand=True,
+            height=30,
+            font_size=11,
+            radius=8,
+        )
+        reason_tf = ft.TextField(
+            hint_text="Tulis alasan tidak setuju / keberatan...",
+            value=state.get(f"{role_key}_reason", ""),
+            dense=True,
+            text_size=11,
+            height=36,
+            visible=False,
+            border_color="#EF4444",
+            focused_border_color="#EF4444",
+            bgcolor="#0B1120",
+            color="#FFFFFF",
+            on_change=lambda e: state.update({f"{role_key}_reason": e.control.value or ""}),
+        )
+
+        def set_agree(val: str):
+            agree_sel["val"] = val
+            is_ok = val == "SETUJU"
+            btn_setuju.bgcolor = "#10B981" if is_ok else "#18FFFFFF"
+            lbl_setuju.color = "#052E16" if is_ok else "#CBD5E1"
+            btn_tidak.bgcolor = "#EF4444" if not is_ok else "#18FFFFFF"
+            lbl_tidak.color = "#FFFFFF" if not is_ok else "#CBD5E1"
+            reason_tf.visible = not is_ok
+            if is_ok:
+                state[f"{role_key}_reason"] = ""
+                reason_tf.value = ""
+            page.update()
+
+        btn_setuju.on_click = lambda _: set_agree("SETUJU")
+        btn_tidak.on_click = lambda _: set_agree("TIDAK SETUJU")
+
+        agree_box = ft.Column(
+            spacing=5,
+            tight=True,
+            controls=[
+                ft.Text("Apakah setuju dengan hasil pertandingan ini?", size=10.5, color="#CBD5E1"),
+                ft.Row(spacing=6, controls=[btn_setuju, btn_tidak]),
+                reason_tf,
+            ],
+        )
+
+        # --- KANVAS TTD PASTI JALAN (HP & DESKTOP) ---
+        canvas_ctrl = cv.Canvas(shapes=[], width=300, height=135)
 
         def on_pan_start(e: ft.DragStartEvent):
             if not state["match_over"]:
                 show_snack("Akses TTD terkunci selama pertandingan masih berjalan.")
                 return
             x, y = float(e.local_x), float(e.local_y)
-            paint = ft.Paint(color="#0F172A", stroke_width=2.8, style=ft.PaintingStyle.STROKE, stroke_cap=ft.StrokeCap.ROUND, stroke_join=ft.StrokeJoin.ROUND)
-            p_obj = cv.Path(elements=[cv.Path.MoveTo(x=x, y=y), cv.Path.LineTo(x=x + 0.5, y=y + 0.5)], paint=paint)
+            paint = ft.Paint(
+                color="#0F172A",
+                stroke_width=3.0,
+                style=ft.PaintingStyle.STROKE,
+                stroke_cap=ft.StrokeCap.ROUND,
+                stroke_join=ft.StrokeJoin.ROUND,
+            )
+            p_obj = cv.Path(
+                elements=[
+                    cv.Path.MoveTo(x=x, y=y),
+                    cv.Path.LineTo(x=x + 0.5, y=y + 0.5),
+                ],
+                paint=paint,
+            )
             stroke_pts = [[round(x, 1), round(y, 1)]]
             state["sig_strokes"][role_key].append(stroke_pts)
             active_path["obj"] = p_obj
             active_path["pts"] = stroke_pts
             canvas_ctrl.shapes.append(p_obj)
-            canvas_ctrl.update()
+            page.update()
 
         def on_pan_update(e: ft.DragUpdateEvent):
             if not state["match_over"] or active_path["obj"] is None:
@@ -1852,7 +1943,20 @@ def main(page: ft.Page):
             active_path["pts"].append([round(x, 1), round(y, 1)])
             canvas_ctrl.update()
 
-        gesture_box = ft.GestureDetector(on_pan_start=on_pan_start, on_pan_update=on_pan_update, drag_interval=8, content=canvas_ctrl)
+        def on_pan_end(_):
+            active_path["obj"] = None
+            active_path["pts"] = None
+
+        gesture_box = ft.GestureDetector(
+            width=300,
+            height=135,
+            drag_interval=5,
+            on_pan_start=on_pan_start,
+            on_pan_update=on_pan_update,
+            on_pan_end=on_pan_end,
+            content=canvas_ctrl,
+        )
+
         lock_overlay = ft.Container(
             visible=True,
             bgcolor="#E60B1120",
@@ -1865,18 +1969,27 @@ def main(page: ft.Page):
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     ft.Icon(ft.Icons.LOCK_OUTLINE, size=22, color="#94A3B8"),
-                    ft.Text("TTD TERKUNCI\n(Terbuka Setelah Laga Selesai)", size=11, weight=ft.FontWeight.W_600, color="#94A3B8", text_align=ft.TextAlign.CENTER),
+                    ft.Text(
+                        "TTD TERKUNCI\n(Terbuka Setelah Laga Selesai)",
+                        size=11,
+                        weight=ft.FontWeight.W_600,
+                        color="#94A3B8",
+                        text_align=ft.TextAlign.CENTER,
+                    ),
                 ],
             ),
         )
+
         pad_frame = ft.Container(
             height=135,
             border_radius=10,
             bgcolor="#FFFFFF",
             border=border_all(1, "#26FFFFFF"),
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
+            alignment=ft.alignment.center,
             content=ft.Stack(
-                expand=True,
+                width=300,
+                height=135,
                 controls=[
                     ft.Container(
                         alignment=ft.alignment.bottom_center,
@@ -1885,7 +1998,10 @@ def main(page: ft.Page):
                             tight=True,
                             spacing=2,
                             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                            controls=[ft.Divider(height=1, color="#CBD5E1"), ft.Text("Gores tanda tangan di sini (Jari / Mouse)", size=9.5, color="#94A3B8")],
+                            controls=[
+                                ft.Divider(height=1, color="#CBD5E1"),
+                                ft.Text("Gores tanda tangan di sini (Jari / Mouse)", size=9.5, color="#94A3B8"),
+                            ],
                         ),
                     ),
                     gesture_box,
@@ -1893,6 +2009,7 @@ def main(page: ft.Page):
                 ],
             ),
         )
+
         ts_lbl = ft.Text("Terkunci hingga pertandingan selesai", size=10, color="#94A3B8")
 
         def clear_this_sig(_):
@@ -1913,20 +2030,47 @@ def main(page: ft.Page):
             if not state["match_over"]:
                 show_snack("Akses TTD terkunci selama pertandingan masih berjalan.")
                 return
+            if agree_sel["val"] == "TIDAK SETUJU" and not (reason_tf.value or "").strip():
+                show_snack("Isi alasan tidak setuju terlebih dahulu.")
+                return
             if not state["sig_strokes"][role_key]:
                 show_snack("Silakan goreskan tanda tangan pada kotak terlebih dahulu.")
                 return
-            state[f"{role_key}_dec"] = "SAH"
+            alasan = (reason_tf.value or "").strip()
+            state[f"{role_key}_reason"] = alasan
+            if agree_sel["val"] == "SETUJU":
+                state[f"{role_key}_dec"] = "SAH (SETUJU)"
+            else:
+                state[f"{role_key}_dec"] = f"SAH (TIDAK SETUJU: {alasan})"
             state[f"{role_key}_ts"] = format_wib_full()
             trigger_sfx("beep")
-            add_log(f"TTD SAH: {name_lbl.value} ({state[f'{role_key}_ts']})")
+            add_log(f"TTD {state[f'{role_key}_dec']}: {name_lbl.value} ({state[f'{role_key}_ts']})")
             persist_state()
             sync_ba_fullscreen()
             page.update()
             show_snack(f"TTD {name_lbl.value} disahkan.")
 
-        btn_clear, _, _ = make_btn("Ulang", clear_this_sig, icon=ft.Icons.BACKSPACE, bgcolor="#18FFFFFF", color="#CBD5E1", border_color="#26FFFFFF", expand=True, height=35, font_size=11)
-        btn_sign, btn_sign_txt, btn_sign_ico = make_btn("Sahkan TTD", approve_this_sig, icon=ft.Icons.CHECK, bgcolor="#10B981", color="#052E16", expand=True, height=35, font_size=11)
+        btn_clear, _, _ = make_btn(
+            "Ulang",
+            clear_this_sig,
+            icon=ft.Icons.BACKSPACE,
+            bgcolor="#18FFFFFF",
+            color="#CBD5E1",
+            border_color="#26FFFFFF",
+            expand=True,
+            height=35,
+            font_size=11,
+        )
+        btn_sign, btn_sign_txt, btn_sign_ico = make_btn(
+            "Sahkan TTD",
+            approve_this_sig,
+            icon=ft.Icons.CHECK,
+            bgcolor="#10B981",
+            color="#052E16",
+            expand=True,
+            height=35,
+            font_size=11,
+        )
 
         card = ft.Container(
             expand=True,
@@ -1937,7 +2081,13 @@ def main(page: ft.Page):
             content=ft.Column(
                 spacing=8,
                 tight=True,
-                controls=[ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[name_lbl, status_badge]), pad_frame, ts_lbl, ft.Row(spacing=6, controls=[btn_clear, btn_sign])],
+                controls=[
+                    ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[name_lbl, status_badge]),
+                    agree_box,
+                    pad_frame,
+                    ts_lbl,
+                    ft.Row(spacing=6, controls=[btn_clear, btn_sign]),
+                ],
             ),
         )
         sig_widgets[role_key] = {
