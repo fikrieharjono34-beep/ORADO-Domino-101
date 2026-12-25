@@ -3,8 +3,7 @@ import datetime
 import json
 from pathlib import Path
 import flet as ft
-
-cv = ft.canvas
+import flet.canvas as cv
 
 ORADO_PASAL_LIST = [
     (
