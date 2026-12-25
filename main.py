@@ -49,7 +49,7 @@ ORADO_PASAL_LIST = [
 
 def main(page: ft.Page):
     page.title = "ORADO Domino 101"
-    page.padding = 6
+    page.padding = 0
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = "#060A12"
 
@@ -2088,7 +2088,7 @@ def main(page: ft.Page):
         visible=False,
         expand=True,
         bgcolor="#060A12",
-        padding=6,
+        padding=8,
         content=ft.Column(
             expand=True,
             spacing=6,
@@ -2239,25 +2239,6 @@ def main(page: ft.Page):
             accent_color="#D97706",
         )
 
-    def quick_penalty_11(e=None):
-        if state["match_over"]:
-            return
-        offender = state["active_team"]
-        beneficiary = "B" if offender == "A" else "A"
-        off_name = state["team_a"] if offender == "A" else state["team_b"]
-        ben_name = state["team_b"] if offender == "A" else state["team_a"]
-        confirm_critical_action(
-            title="Konfirmasi Penalti +11 Poin",
-            description=f"Pelanggaran oleh {off_name}?\nPoin penalti +11 diberikan kepada {ben_name}. (Balak tidak berubah.)",
-            confirm_label="Ya, +11 ke Lawan",
-            on_confirm=lambda: (
-                trigger_sfx("sfx_whistle", immediate=False),
-                trigger_voice("penalti_11", immediate=True),
-                apply_points(beneficiary, 11, f"PENALTI +11 ({off_name})", ignore_modifiers=True, advance_round=False, auto_close_capsule=False),
-            ),
-            accent_color="#B91C1C",
-        )
-
     def do_undo(e=None):
         if not state["history"]:
             show_snack("Tidak ada aksi untuk di-Undo.")
@@ -2317,7 +2298,6 @@ def main(page: ft.Page):
     def toggle_theme(e=None):
         state["daylight"] = not state["daylight"]
         page.theme_mode = ft.ThemeMode.LIGHT if state["daylight"] else ft.ThemeMode.DARK
-        page.bgcolor = "#F1F5F9" if state["daylight"] else "#060A12"
         trigger_sfx("click")
         persist_state()
         refresh_ui()
@@ -2344,7 +2324,7 @@ def main(page: ft.Page):
                 refresh_ui()
 
     # =========================================================================
-    # HEADER: 2 KAPSUL RAPI (PENGATURAN | AKSI & DOKUMEN termasuk +11 Lawan)
+    # HEADER: 2 KAPSUL LIQUID GLASS (PENGATURAN | Sanksi, B.Acara, Pasal, Menu)
     # =========================================================================
     domino_left_box, domino_left_dots = make_domino_half(dot_size=5, cell_size=23)
     domino_right_box, domino_right_dots = make_domino_half(dot_size=5, cell_size=23)
@@ -2391,25 +2371,24 @@ def main(page: ft.Page):
     theme_pill, theme_lbl, theme_ico = make_btn("Siang", toggle_theme, icon=ft.Icons.LIGHT_MODE, bgcolor="transparent", color="#FDE047", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
 
     hdr_capsule_settings = ft.Container(
-        padding=pad(3, 3, 3, 3),
+        padding=pad(4, 3, 4, 3),
         border_radius=999,
-        bgcolor="#0F172A",
-        border=border_all(1, "#334155"),
+        bgcolor="#33FFFFFF",
+        border=border_all(1, "#40FFFFFF"),
         content=ft.Row(spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[swap_pill, sound_pill, theme_pill]),
     )
 
-    pen11_pill, pen11_lbl, _ = make_btn("+11 Lawan", quick_penalty_11, bgcolor="#991B1B", color="#FFFFFF", height=32, font_size=11.5, radius=999, px=10, tooltip="Penalti cepat +11 poin untuk lawan")
     sanksi_pill, sanksi_lbl, sanksi_ico = make_btn("Sanksi", open_pelanggaran_dialog, icon=ft.Icons.GAVEL, bgcolor="transparent", color="#93C5FD", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
     ba_pill, ba_lbl, ba_ico = make_btn("B.Acara", open_berita_acara_fullscreen, icon=ft.Icons.ASSIGNMENT, bgcolor="transparent", color="#FDE047", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
     pasal_hdr_pill, pasal_lbl, pasal_ico = make_btn("Pasal", open_pasal_dialog, icon=ft.Icons.MENU_BOOK, bgcolor="transparent", color="#CBD5E1", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
     setup_pill, setup_lbl, setup_ico = make_btn("Menu", open_setup_dialog, icon=ft.Icons.SETTINGS, bgcolor="transparent", color="#CBD5E1", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
 
     hdr_capsule_actions = ft.Container(
-        padding=pad(3, 3, 3, 3),
+        padding=pad(4, 3, 4, 3),
         border_radius=999,
-        bgcolor="#0F172A",
-        border=border_all(1, "#334155"),
-        content=ft.Row(spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[pen11_pill, sanksi_pill, ba_pill, pasal_hdr_pill, setup_pill]),
+        bgcolor="#33FFFFFF",
+        border=border_all(1, "#40FFFFFF"),
+        content=ft.Row(spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[sanksi_pill, ba_pill, pasal_hdr_pill, setup_pill]),
     )
 
     emblem_badge = ft.Container(
@@ -2442,14 +2421,14 @@ def main(page: ft.Page):
     )
 
     top_right_controls = ft.Row(
-        spacing=6,
+        spacing=8,
         tight=True,
         scroll=ft.ScrollMode.AUTO,
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
         controls=[casual_session_group, hdr_capsule_settings, hdr_capsule_actions],
     )
 
-    top_bar = ft.Container(padding=pad(10, 6, 10, 6), border_radius=12, bgcolor="#0B111E", border=border_all(1, "#1E293B"))
+    top_bar = ft.Container(padding=pad(12, 8, 12, 8), border_radius=16, bgcolor="#B80B111E", border=border_all(1, "#33FFFFFF"))
 
     # =========================================================================
     # PAPAN SKOR 50/50 (MERAH VS BIRU)
@@ -2522,34 +2501,40 @@ def main(page: ft.Page):
 
     center_set_ico = ft.Icon(ft.Icons.EMOJI_EVENTS, size=18, color="#FDE047")
     center_set_txt = ft.Text("SET 0 - 0", size=15, weight=ft.FontWeight.W_900, color="#FDE047")
-    center_set_pill = ft.Container(bgcolor="#0F172A", border=border_all(2, "#F59E0B"), border_radius=16, padding=pad(16, 8, 16, 8), content=ft.Row(spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[center_set_ico, center_set_txt]))
+    center_set_pill = ft.Container(
+        bgcolor="#CC0F172A",
+        border=border_all(2, "#F59E0B"),
+        border_radius=999,
+        padding=pad(18, 8, 18, 8),
+        content=ft.Row(spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[center_set_ico, center_set_txt]),
+    )
 
     cards_host = ft.Container(expand=True)
     arena_stack = ft.Stack(expand=True, alignment=ft.alignment.center, controls=[cards_host, center_set_pill])
 
     # =========================================================================
-    # BAR BAWAH: KAPSUL SEGMENTED (1x | 2x Ujung | +50 Balak) + ONE-TAP TIMER & UNDO
+    # BAR BAWAH: LIQUID GLASS LEGA (Pengali 1x/2x/+50 di DALAM Laci Input)
     # =========================================================================
-    x1_pill, x1_txt, _ = make_btn("1x", set_1x, bgcolor="#10B981", color="#052E16", height=32, width=44, font_size=12, radius=999, px=6)
+    x1_pill, x1_txt, _ = make_btn("1x", set_1x, bgcolor="#10B981", color="#052E16", height=32, width=46, font_size=12, radius=999, px=6)
     x2_pill, x2_txt, _ = make_btn("2x Ujung", toggle_2x, bgcolor="transparent", color="#CBD5E1", height=32, px=12, font_size=11.5, radius=999)
     b50_pill, b50_txt, _ = make_btn("+50 Balak", toggle_balak50, bgcolor="transparent", color="#CBD5E1", height=32, px=12, font_size=11.5, radius=999)
 
     mod_capsule = ft.Container(
-        padding=pad(3, 3, 3, 3),
+        padding=pad(4, 3, 4, 3),
         border_radius=999,
-        bgcolor="#0F172A",
-        border=border_all(1, "#334155"),
-        content=ft.Row(spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[x1_pill, x2_pill, b50_pill]),
+        bgcolor="#B80F172A",
+        border=border_all(1, "#33FFFFFF"),
+        content=ft.Row(spacing=4, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[x1_pill, x2_pill, b50_pill]),
     )
 
     active_team_dot = ft.Icon(ft.Icons.CIRCLE, size=9, color="#FCA5A5")
     active_team_indicator_txt = ft.Text("TIM MERAH", size=11.5, weight=ft.FontWeight.W_900, color="#FCA5A5", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
     active_team_indicator = ft.Container(
-        height=36,
-        padding=pad(11, 0, 11, 0),
+        height=38,
+        padding=pad(14, 0, 14, 0),
         border_radius=999,
-        bgcolor="#450A0A",
-        border=border_all(1.5, "#991B1B"),
+        bgcolor="#B8450A0A",
+        border=border_all(1.5, "#99F87171"),
         alignment=ft.alignment.center,
         content=ft.Row(spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[active_team_dot, active_team_indicator_txt]),
     )
@@ -2559,7 +2544,7 @@ def main(page: ft.Page):
         "00:30",
         one_tap_timer,
         icon=ft.Icons.PLAY_ARROW,
-        bgcolor="#0F172A",
+        bgcolor="#CC0F172A",
         color="#FFFFFF",
         border_color="#10B981",
         border_width=2,
@@ -2575,21 +2560,21 @@ def main(page: ft.Page):
         "",
         stop_reset_timer,
         icon=ft.Icons.STOP,
-        bgcolor="#1E293B",
+        bgcolor="#B81E293B",
         color="#FDE047",
-        border_color="#475569",
-        height=36,
-        width=36,
+        border_color="#40FFFFFF",
+        height=38,
+        width=38,
         icon_size=18,
         radius=999,
         px=2,
         tooltip="Hentikan timer (istirahat / protes)",
     )
-    timer_row = ft.Row(spacing=5, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[run_timer_pill, stop_timer_pill])
+    timer_row = ft.Row(spacing=8, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[run_timer_pill, stop_timer_pill])
 
-    # Undo (berdiri sendiri di luar kapsul!)
-    undo_pill, undo_txt, undo_ico = make_btn("0", do_undo, icon=ft.Icons.UNDO, bgcolor="#1E293B", color="#E2E8F0", border_color="#334155", height=36, font_size=12, icon_size=17, radius=999, px=11, tooltip="Batalkan aksi terakhir")
-    capsule_toggle_pill, capsule_toggle_txt, capsule_toggle_ico = make_btn("Input", toggle_capsule, icon=ft.Icons.KEYBOARD_ARROW_UP, bgcolor="#0284C7", color="#FFFFFF", height=36, font_size=12, icon_size=19, radius=999, px=13, tooltip="Buka / Tutup papan input poin")
+    # Undo & Toggle Input
+    undo_pill, undo_txt, undo_ico = make_btn("0", do_undo, icon=ft.Icons.UNDO, bgcolor="#B81E293B", color="#E2E8F0", border_color="#40FFFFFF", height=38, font_size=12, icon_size=17, radius=999, px=12, tooltip="Batalkan aksi terakhir")
+    capsule_toggle_pill, capsule_toggle_txt, capsule_toggle_ico = make_btn("Input", toggle_capsule, icon=ft.Icons.KEYBOARD_ARROW_UP, bgcolor="#0284C7", color="#FFFFFF", height=38, font_size=12, icon_size=19, radius=999, px=14, tooltip="Buka / Tutup papan input poin")
 
     bottom_header_host = ft.Container()
 
@@ -2601,16 +2586,16 @@ def main(page: ft.Page):
 
     beradu_pill, _, _ = make_btn("Beradu", open_beradu_dialog, icon=ft.Icons.COMPARE_ARROWS, bgcolor="#0284C7", color="#FFFFFF", height=40, px=12, font_size=12, radius=9)
     apollo_pill, _, _ = make_btn("Apollo", trigger_apollo, icon=ft.Icons.BOLT, bgcolor="#9333EA", color="#FFFFFF", height=40, px=12, font_size=12, radius=9)
-    capsule_row_quick = ft.Row(spacing=5, controls=[*[qb for qb, _ in quick_pt_ctrls], beradu_pill, apollo_pill])
+    capsule_row_quick = ft.Row(spacing=6, controls=[*[qb for qb, _ in quick_pt_ctrls], beradu_pill, apollo_pill])
 
     manual_1_13_ctrls = []
     for m_val in range(1, 14):
         mb, mt, _ = make_btn(f"+{m_val}", lambda _, mv=m_val: apply_points(state["active_team"], mv, f"POIN +{mv}"), bgcolor="#1E293B", color="#E2E8F0", border_color="#334155", height=35, expand=True, font_size=12, radius=7, px=2)
         manual_1_13_ctrls.append((mb, mt))
 
-    capsule_row_units_top = ft.Row(spacing=4, controls=[mb for mb, _ in manual_1_13_ctrls])
-    capsule_row_units_bot = ft.Row(spacing=4, visible=False, controls=[])
-    capsule_row_units = ft.Column(spacing=4, tight=True, controls=[capsule_row_units_top, capsule_row_units_bot])
+    capsule_row_units_top = ft.Row(spacing=5, controls=[mb for mb, _ in manual_1_13_ctrls])
+    capsule_row_units_bot = ft.Row(spacing=5, visible=False, controls=[])
+    capsule_row_units = ft.Column(spacing=5, tight=True, controls=[capsule_row_units_top, capsule_row_units_bot])
 
     typed_pts_tf = ft.TextField(hint_text="Ketik poin...", width=110, height=35, dense=True, text_size=12, content_padding=pad(8, 4, 8, 4), bgcolor="#0F172A", border_color="#38BDF8", keyboard_type=ft.KeyboardType.NUMBER)
 
@@ -2635,13 +2620,56 @@ def main(page: ft.Page):
     btn_koreksi, _, _ = make_btn("Koreksi", open_koreksi_dialog, icon=ft.Icons.EDIT, bgcolor="#0F766E", color="#FFFFFF", expand=True, height=35, font_size=11.5, px=6)
     btn_reset_laga, _, _ = make_btn("Reset", reset_match, icon=ft.Icons.REFRESH, bgcolor="#7F1D1D", color="#FCA5A5", expand=True, height=35, font_size=11.5, px=6)
 
-    capsule_row_tools_host = ft.Container()
-    capsule_drawer = ft.Container(visible=False, padding=pad(0, 5, 0, 0), content=ft.Column(spacing=5, tight=True, controls=[capsule_row_quick, capsule_row_units, capsule_row_tools_host]))
-    bottom_deck = ft.Container(padding=pad(8, 6, 8, 6), border_radius=12, bgcolor="#090D16", border=border_all(1, "#1E293B"), content=ft.Column(spacing=4, tight=True, controls=[bottom_header_host, capsule_drawer]))
+    # Kapsul Pengali sekarang ada DI DALAM laci Input
+    capsule_row_mods = ft.Row(
+        alignment=ft.MainAxisAlignment.START,
+        controls=[mod_capsule],
+    )
 
-    main_board_view = ft.Column(expand=True, spacing=5, horizontal_alignment=ft.CrossAxisAlignment.STRETCH, controls=[top_bar, arena_stack, bottom_deck])
+    capsule_row_tools_host = ft.Container()
+    capsule_drawer = ft.Container(
+        visible=False,
+        padding=pad(0, 8, 0, 2),
+        content=ft.Column(spacing=7, tight=True, controls=[capsule_row_mods, capsule_row_quick, capsule_row_units, capsule_row_tools_host]),
+    )
+    bottom_deck = ft.Container(
+        padding=pad(12, 9, 12, 9),
+        border_radius=16,
+        bgcolor="#B8090D16",
+        border=border_all(1, "#33FFFFFF"),
+        content=ft.Column(spacing=6, tight=True, controls=[bottom_header_host, capsule_drawer]),
+    )
+
+    main_board_view = ft.Column(expand=True, spacing=8, horizontal_alignment=ft.CrossAxisAlignment.STRETCH, controls=[top_bar, arena_stack, bottom_deck])
+
+    aurora_backdrop = ft.Container(
+        expand=True,
+        padding=8,
+        gradient=ft.LinearGradient(
+            begin=ft.alignment.top_left,
+            end=ft.alignment.bottom_right,
+            colors=["#060A12", "#0F172A", "#1E1B4B", "#0B132B"],
+        ),
+        content=ft.Stack(expand=True, controls=[main_board_view, fullscreen_ba_overlay]),
+    )
 
     def refresh_ui():
+        day = state["daylight"]
+        if day:
+            aurora_backdrop.gradient = ft.LinearGradient(
+                begin=ft.alignment.top_left,
+                end=ft.alignment.bottom_right,
+                colors=["#F8FAFC", "#E0F2FE", "#EDE9FE"],
+            )
+            page.bgcolor = "#F1F5F9"
+        else:
+            aurora_backdrop.gradient = ft.LinearGradient(
+                begin=ft.alignment.top_left,
+                end=ft.alignment.bottom_right,
+                colors=["#060A12", "#0F172A", "#1E1B4B", "#0B132B"],
+            )
+            page.bgcolor = "#060A12"
+
         if state["ba_fullscreen_open"]:
             main_board_view.visible = False
             fullscreen_ba_overlay.visible = True
@@ -2653,7 +2681,6 @@ def main(page: ft.Page):
         main_board_view.visible = True
         fullscreen_ba_overlay.visible = False
 
-        day = state["daylight"]
         casual = is_casual()
         b_num = state["balak_num"]
         set_domino_half(domino_left_dots, b_num)
@@ -2662,11 +2689,12 @@ def main(page: ft.Page):
         pw = getattr(page, "width", None) or 1024
         ph = getattr(page, "height", None) or 768
 
+        # HP Landscape selalu side-by-side (hanya portrait murni jika tinggi > lebar dan sempit)
         is_portrait = (ph > pw) and (pw < 720)
         is_compact_h = ph < 500
         is_narrow_w = pw < 860
-        is_top_stacked = pw < 1120
-        is_bottom_stacked = pw < 780
+        is_top_stacked = pw < 1050
+        is_bottom_stacked = pw < 620
 
         ordered_cards = [panel_b, panel_a] if state["swap_sides"] else [panel_a, panel_b]
         swap_pill.visible = not is_portrait
@@ -2675,17 +2703,17 @@ def main(page: ft.Page):
         if layout_cache["bars"] != bars_key:
             layout_cache["bars"] = bars_key
             if is_top_stacked:
-                top_bar.content = ft.Column(spacing=6, tight=True, controls=[top_left_info, top_right_controls])
+                top_bar.content = ft.Column(spacing=7, tight=True, controls=[top_left_info, top_right_controls])
             else:
                 top_bar.content = ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[top_left_info, top_right_controls])
 
             if is_bottom_stacked:
                 bottom_header_host.content = ft.Column(
-                    spacing=6,
+                    spacing=8,
                     tight=True,
                     controls=[
-                        ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[mod_capsule, active_team_indicator]),
-                        ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[timer_row, ft.Row(spacing=5, tight=True, controls=[undo_pill, capsule_toggle_pill])]),
+                        ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[active_team_indicator, ft.Row(spacing=8, tight=True, controls=[undo_pill, capsule_toggle_pill])]),
+                        ft.Row(alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[timer_row]),
                     ],
                 )
             else:
@@ -2693,17 +2721,17 @@ def main(page: ft.Page):
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     controls=[
-                        ft.Row(spacing=8, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[mod_capsule, active_team_indicator]),
-                        ft.Row(spacing=8, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[timer_row, undo_pill, capsule_toggle_pill]),
+                        ft.Row(spacing=10, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[active_team_indicator, timer_row]),
+                        ft.Row(spacing=10, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[undo_pill, capsule_toggle_pill]),
                     ],
                 )
 
         if layout_cache["tools_narrow"] != is_narrow_w:
             layout_cache["tools_narrow"] = is_narrow_w
             if is_narrow_w:
-                capsule_row_tools_host.content = ft.Column(spacing=5, tight=True, controls=[ft.Row(spacing=5, controls=[typed_pts_tf, btn_add_typed, btn_kalk]), ft.Row(spacing=5, controls=[btn_7balak, btn_koreksi, btn_reset_laga])])
+                capsule_row_tools_host.content = ft.Column(spacing=6, tight=True, controls=[ft.Row(spacing=6, controls=[typed_pts_tf, btn_add_typed, btn_kalk]), ft.Row(spacing=6, controls=[btn_7balak, btn_koreksi, btn_reset_laga])])
             else:
-                capsule_row_tools_host.content = ft.Row(spacing=5, controls=[typed_pts_tf, btn_add_typed, btn_kalk, btn_7balak, btn_koreksi, btn_reset_laga])
+                capsule_row_tools_host.content = ft.Row(spacing=6, controls=[typed_pts_tf, btn_add_typed, btn_kalk, btn_7balak, btn_koreksi, btn_reset_laga])
 
         layout_key = (is_portrait, state["swap_sides"])
         if layout_cache["key"] != layout_key:
@@ -2715,7 +2743,7 @@ def main(page: ft.Page):
 
         if is_compact_h:
             card_pad = 8
-            team_sz, roster_sz, score_sz, sisa_sz, set_b_sz, c_set_sz = 16, 11, 62, 11, 11, 12
+            team_sz, roster_sz, score_sz, sisa_sz, set_b_sz, c_set_sz = 16, 11, 58, 10.5, 11, 12
             sisa_pad = pad(12, 3, 12, 3)
         elif is_portrait:
             card_pad = 12
@@ -2757,27 +2785,29 @@ def main(page: ft.Page):
             capsule_row_units_top.controls = [mb for mb, _ in manual_1_13_ctrls]
             capsule_row_units_bot.visible = False
 
-        # Tema Luar (Siang / Malam)
-        page.bgcolor = "#F1F5F9" if day else "#060A12"
-        top_bar.bgcolor = "#FFFFFF" if day else "#0B111E"
-        top_bar.border = border_all(1.5, "#CBD5E1") if day else border_all(1, "#1E293B")
+        # Liquid Glass Styling (Siang / Malam)
+        glass_bar_bg = "#CCFFFFFF" if day else "#A60B111E"
+        glass_bar_bd = "#99CBD5E1" if day else "#33FFFFFF"
+        glass_cap_bg = "#B3F1F5F9" if day else "#800F172A"
+        glass_cap_bd = "#9994A3B8" if day else "#38FFFFFF"
+
+        top_bar.bgcolor = glass_bar_bg
+        top_bar.border = border_all(1, glass_bar_bd)
         emblem_badge.bgcolor = "#FFFFFF"
 
-        cap_bg = "#F1F5F9" if day else "#0F172A"
-        cap_bd = "#CBD5E1" if day else "#334155"
-        hdr_capsule_settings.bgcolor = cap_bg
-        hdr_capsule_settings.border = border_all(1, cap_bd)
-        hdr_capsule_actions.bgcolor = cap_bg
-        hdr_capsule_actions.border = border_all(1, cap_bd)
-        mod_capsule.bgcolor = cap_bg
-        mod_capsule.border = border_all(1, cap_bd)
+        hdr_capsule_settings.bgcolor = glass_cap_bg
+        hdr_capsule_settings.border = border_all(1, glass_cap_bd)
+        hdr_capsule_actions.bgcolor = glass_cap_bg
+        hdr_capsule_actions.border = border_all(1, glass_cap_bd)
+        mod_capsule.bgcolor = glass_cap_bg
+        mod_capsule.border = border_all(1, glass_cap_bd)
 
         event_title_lbl.value = "MODE SANTAI — DOMINO 101" if casual else state["event_name"]
         event_title_lbl.color = "#0F172A" if day else "#F8FAFC"
         stage_badge_box.visible = not casual
         stage_badge_txt.value = state["stage_name"]
         table_badge_txt.value = f"{state['match_mode']} • {state['format']}" if casual else f"{state['table_no']} • {state['format']}"
-        table_badge_box.bgcolor = "#E2E8F0" if day else "#1E293B"
+        table_badge_box.bgcolor = "#B3E2E8F0" if day else "#801E293B"
         table_badge_box.border = border_all(1, "#94A3B8" if day else "#475569")
         table_badge_txt.color = "#0F172A" if day else "#FDE047"
 
@@ -2789,11 +2819,10 @@ def main(page: ft.Page):
         timer_row.visible = not casual
         ba_pill.visible = not casual
         casual_session_group.visible = casual
-        casual_session_group.bgcolor = "#FFFBEB" if day else "#1C1917"
+        casual_session_group.bgcolor = "#CCFFFBEB" if day else "#991C1917"
         casual_session_txt.color = "#B45309" if day else "#FDE047"
         casual_session_txt.value = f"SESI: {state['casual_wins_a']} - {state['casual_wins_b']}"
 
-        # Warna tombol di dalam kapsul header
         swap_lbl.color = "#0F172A" if day else "#E2E8F0"
         swap_ico.color = swap_lbl.color
 
@@ -2808,20 +2837,18 @@ def main(page: ft.Page):
         theme_ico.name = ft.Icons.DARK_MODE if day else ft.Icons.LIGHT_MODE
         theme_ico.color = theme_lbl.color
 
-        pen11_pill.bgcolor = "#DC2626" if day else "#991B1B"
-        pen11_lbl.color = "#FFFFFF"
-
         for b_lbl, b_ico, dark_col in [(sanksi_lbl, sanksi_ico, "#93C5FD"), (ba_lbl, ba_ico, "#FDE047"), (pasal_lbl, pasal_ico, "#CBD5E1"), (setup_lbl, setup_ico, "#CBD5E1")]:
             b_lbl.color = "#0F172A" if day else dark_col
             b_ico.color = b_lbl.color
 
-        center_set_pill.bgcolor = "#FFFFFF" if day else "#0F172A"
-        center_set_pill.border = border_all(2.5, "#D97706" if day else "#F59E0B")
+        # Pill SET tengah ikut efek Liquid Glass
+        center_set_pill.bgcolor = "#D9FFFFFF" if day else "#B80F172A"
+        center_set_pill.border = border_all(2.2, "#D97706" if day else "#F59E0B")
         center_set_txt.color = "#B45309" if day else "#FDE047"
         center_set_ico.color = "#D97706" if day else "#FDE047"
 
-        bottom_deck.bgcolor = "#FFFFFF" if day else "#090D16"
-        bottom_deck.border = border_all(1.5, "#CBD5E1") if day else border_all(1, "#1E293B")
+        bottom_deck.bgcolor = glass_bar_bg
+        bottom_deck.border = border_all(1, glass_bar_bd)
 
         # One-Tap Timer
         sec_now = state["timer_sec"]
@@ -2840,28 +2867,28 @@ def main(page: ft.Page):
             run_timer_ico.name = ft.Icons.REFRESH
             run_timer_ico.color = "#FFFFFF"
         else:
-            run_timer_pill.bgcolor = "#FFFFFF" if day else "#0F172A"
+            run_timer_pill.bgcolor = "#CCFFFFFF" if day else "#990F172A"
             run_timer_pill.border = border_all(2, "#059669" if day else "#10B981")
             run_timer_txt.color = "#0F172A" if day else "#F8FAFC"
             run_timer_ico.name = ft.Icons.PLAY_ARROW
             run_timer_ico.color = "#059669" if day else "#10B981"
 
-        stop_timer_pill.bgcolor = "#E2E8F0" if day else "#1E293B"
-        stop_timer_pill.border = border_all(1, "#94A3B8" if day else "#475569")
+        stop_timer_pill.bgcolor = "#CCE2E8F0" if day else "#801E293B"
+        stop_timer_pill.border = border_all(1, "#94A3B8" if day else "#40FFFFFF")
         stop_timer_ico.color = "#B45309" if day else "#FDE047"
 
-        undo_pill.bgcolor = "#F8FAFC" if day else "#1E293B"
-        undo_pill.border = border_all(1, cap_bd)
+        undo_pill.bgcolor = "#CCF8FAFC" if day else "#801E293B"
+        undo_pill.border = border_all(1, glass_cap_bd)
         undo_txt.color = "#0F172A" if day else "#E2E8F0"
         undo_ico.color = undo_txt.color
         undo_txt.value = str(len(state["history"]))
 
         for mb, mt in manual_1_13_ctrls:
-            mb.bgcolor = "#F1F5F9" if day else "#1E293B"
-            mb.border = border_all(1, "#CBD5E1" if day else "#334155")
+            mb.bgcolor = "#CCF1F5F9" if day else "#991E293B"
+            mb.border = border_all(1, "#CBD5E1" if day else "#33FFFFFF")
             mt.color = "#0F172A" if day else "#E2E8F0"
 
-        typed_pts_tf.bgcolor = "#FFFFFF" if day else "#0F172A"
+        typed_pts_tf.bgcolor = "#FFFFFF" if day else "#990F172A"
         typed_pts_tf.color = "#0F172A" if day else "#FFFFFF"
 
         if casual:
@@ -2953,17 +2980,18 @@ def main(page: ft.Page):
         capsule_toggle_txt.color = "#0F172A" if is_open else "#FFFFFF"
         capsule_toggle_ico.color = capsule_toggle_txt.color
 
+        # Indikator TIM AKTIF ikut efek Liquid Glass
         active_name = state["team_a"] if is_a else state["team_b"]
         short_active = active_name if len(active_name) <= 14 else active_name[:13] + "…"
         active_team_indicator_txt.value = short_active
         if is_a:
-            active_team_indicator.bgcolor = "#FEE2E2" if day else "#450A0A"
-            active_team_indicator.border = border_all(1.5, "#DC2626" if day else "#F87171")
+            active_team_indicator.bgcolor = "#CCFEE2E2" if day else "#99450A0A"
+            active_team_indicator.border = border_all(1.5, "#DC2626" if day else "#B3F87171")
             active_team_indicator_txt.color = "#991B1B" if day else "#FCA5A5"
             active_team_dot.color = "#DC2626" if day else "#F87171"
         else:
-            active_team_indicator.bgcolor = "#DBEAFE" if day else "#172554"
-            active_team_indicator.border = border_all(1.5, "#2563EB" if day else "#60A5FA")
+            active_team_indicator.bgcolor = "#CCDBEAFE" if day else "#99172554"
+            active_team_indicator.border = border_all(1.5, "#2563EB" if day else "#B360A5FA")
             active_team_indicator_txt.color = "#1E40AF" if day else "#93C5FD"
             active_team_dot.color = "#2563EB" if day else "#60A5FA"
 
@@ -2972,7 +3000,7 @@ def main(page: ft.Page):
 
     page.on_resize = lambda _: refresh_ui()
 
-    page.add(ft.Stack(expand=True, controls=[main_board_view, fullscreen_ba_overlay]))
+    page.add(aurora_backdrop)
 
     add_log("Papan Skor Resmi ORADO Domino 101 siap.")
     persist_state()
