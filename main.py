@@ -227,7 +227,7 @@ def main(page: ft.Page):
         )
         return box, lbl, ico
 
-    def dialog_title(icon, text: str, color: str = "#FDE047"):
+    def dialog_title(icon, text: str, color: str = "#F8FAFC"):
         return ft.Row(
             spacing=8,
             tight=True,
@@ -357,16 +357,17 @@ def main(page: ft.Page):
         description: str,
         confirm_label: str,
         on_confirm,
-        accent_color: str = "#DC2626",
+        accent_color: str = "#10B981",
     ):
         trigger_sfx("click")
         dlg_c = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.WARNING, title, "#FDE047"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.WARNING_AMBER_ROUNDED, title, "#F59E0B"),
             content=ft.Text(description, size=12.5, color="#E2E8F0"),
             actions=[
-                make_btn("Batal", lambda _: close_dlg(dlg_c), bgcolor="#1E293B", width=86, height=36)[0],
+                make_btn("Batal", lambda _: close_dlg(dlg_c), bgcolor="#1E293B", border_color="#334155", width=86, height=36)[0],
                 make_btn(
                     confirm_label,
                     lambda _: (close_dlg(dlg_c), on_confirm()),
@@ -512,7 +513,7 @@ def main(page: ft.Page):
         add_log(f"PERTANDINGAN SELESAI: {w_name} MENANG ({reason_label})")
 
         acts = [
-            make_btn("Tutup", lambda _: close_dlg(dlg_win), width=84, height=36)[0],
+            make_btn("Tutup", lambda _: close_dlg(dlg_win), bgcolor="#1E293B", border_color="#334155", width=84, height=36)[0],
         ]
         if not is_casual():
             acts.append(
@@ -520,8 +521,9 @@ def main(page: ft.Page):
                     "Buka TTD Resmi",
                     lambda _: (close_dlg(dlg_win), open_berita_acara_fullscreen()),
                     icon=ft.Icons.DRAW,
-                    bgcolor="#7C3AED",
-                    color="#FFFFFF",
+                    bgcolor="#18FFFFFF",
+                    color="#F8FAFC",
+                    border_color="#33FFFFFF",
                     height=36,
                     px=12,
                 )[0]
@@ -540,8 +542,9 @@ def main(page: ft.Page):
 
         dlg_win = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.EMOJI_EVENTS, "PERTANDINGAN SELESAI", "#FDE047"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.EMOJI_EVENTS, "PERTANDINGAN SELESAI", "#F59E0B"),
             content=ft.Column(
                 tight=True,
                 spacing=6,
@@ -552,7 +555,7 @@ def main(page: ft.Page):
                         f"Skor Akhir Set: {state['team_a']} ({state['sets_a']}) - ({state['sets_b']}) {state['team_b']}",
                         size=12.5,
                         weight=ft.FontWeight.BOLD,
-                        color="#38BDF8",
+                        color="#94A3B8",
                     ),
                 ],
             ),
@@ -761,7 +764,7 @@ def main(page: ft.Page):
                 description="Simpan hasil pertandingan saat ini ke dalam daftar Arsip Resmi?",
                 confirm_label="Ya, Arsipkan",
                 on_confirm=_do_archive,
-                accent_color="#0284C7",
+                accent_color="#10B981",
             )
         else:
             _do_archive()
@@ -786,14 +789,15 @@ def main(page: ft.Page):
             refresh_ui()
             show_snack("Laga baru dimulai. Skor & Balak kembali ke 0-0.")
 
-        acts = [make_btn("Batal", lambda _: close_dlg(dlg_nm), width=84, height=36)[0]]
+        acts = [make_btn("Batal", lambda _: close_dlg(dlg_nm), bgcolor="#1E293B", border_color="#334155", width=84, height=36)[0]]
         if has_progress and not is_casual():
             acts.append(
                 make_btn(
                     "Arsipkan & Baru",
                     lambda _: (close_dlg(dlg_nm), start_fresh(True)),
                     icon=ft.Icons.FOLDER,
-                    bgcolor="#0284C7",
+                    bgcolor="#18FFFFFF",
+                    border_color="#33FFFFFF",
                     height=36,
                     px=12,
                 )[0]
@@ -812,12 +816,13 @@ def main(page: ft.Page):
 
         dlg_nm = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.ADD_BOX, "Mulai Pertandingan Baru", "#5EEAD4"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.ADD_BOX, "Mulai Pertandingan Baru", "#F8FAFC"),
             content=ft.Text(
                 "Skor poin, perolehan set, dan balak pembuka akan diatur ulang ke awal (0-0). Nama tim dan pengaturan turnamen tetap dipertahankan.",
                 size=12.5,
-                color="#E2E8F0",
+                color="#CBD5E1",
             ),
             actions=acts,
         )
@@ -857,16 +862,17 @@ def main(page: ft.Page):
         penalty_row = ft.Row(
             spacing=6,
             controls=[
-                make_btn("+11 Poin", lambda _: apply_timeout_pts(11, "+11"), bgcolor="#B91C1C", expand=True, height=40)[0],
-                make_btn("+25 Poin", lambda _: apply_timeout_pts(25, "+25"), bgcolor="#991B1B", expand=True, height=40)[0],
-                make_btn("+50 Poin", lambda _: apply_timeout_pts(50, "+50"), bgcolor="#B45309", expand=True, height=40)[0],
+                make_btn("+11 Poin", lambda _: apply_timeout_pts(11, "+11"), bgcolor="#18FFFFFF", border_color="#33FFFFFF", expand=True, height=40)[0],
+                make_btn("+25 Poin", lambda _: apply_timeout_pts(25, "+25"), bgcolor="#18FFFFFF", border_color="#33FFFFFF", expand=True, height=40)[0],
+                make_btn("+50 Poin", lambda _: apply_timeout_pts(50, "+50"), bgcolor="#18FFFFFF", border_color="#33FFFFFF", expand=True, height=40)[0],
             ],
         )
 
         dlg_to = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.TIMER_OFF, "WAKTU HABIS! Pelanggaran?", "#FCA5A5"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.TIMER_OFF, "WAKTU HABIS! Pelanggaran?", "#F59E0B"),
             content=ft.Column(
                 tight=True,
                 spacing=8,
@@ -879,15 +885,15 @@ def main(page: ft.Page):
                         color="#E2E8F0",
                     ),
                     ft.Container(
-                        padding=8,
-                        border_radius=8,
-                        bgcolor="#0F172A",
-                        border=border_all(1, "#334155"),
+                        padding=10,
+                        border_radius=10,
+                        bgcolor="#0B1120",
+                        border=border_all(1, "#26FFFFFF"),
                         content=ft.Text(
                             f"Jika YA, pilih poin penalti untuk lawan ({ben_name}). Posisi balak tidak bergeser.",
                             size=11.5,
-                            weight=ft.FontWeight.BOLD,
-                            color="#93C5FD" if beneficiary == "B" else "#FCA5A5",
+                            weight=ft.FontWeight.W_600,
+                            color="#CBD5E1",
                         ),
                     ),
                     penalty_row,
@@ -898,6 +904,7 @@ def main(page: ft.Page):
                     "Tidak (Bukan Pelanggaran)",
                     dismiss_no_violation,
                     bgcolor="#1E293B",
+                    border_color="#334155",
                     color="#E2E8F0",
                     height=38,
                     px=14,
@@ -929,7 +936,7 @@ def main(page: ft.Page):
         caller_pills = {}
         for ck in caller_keys:
             short_lbl = f"{caller_names[ck]} ({'Merah' if caller_teams[ck] == 'A' else 'Biru'})"
-            b, l, _ = make_btn(short_lbl, None, bgcolor="#1E293B", color="#CBD5E1", expand=True, height=36, font_size=11.5)
+            b, l, _ = make_btn(short_lbl, None, bgcolor="#1E293B", color="#CBD5E1", border_color="#334155", expand=True, height=36, font_size=11.5)
             caller_pills[ck] = (b, l)
 
         if is_2v2:
@@ -954,7 +961,7 @@ def main(page: ft.Page):
             "Masukkan sisa mata kartu tiap pemain untuk melihat hasil Batu Beradu.",
             size=12,
             weight=ft.FontWeight.BOLD,
-            color="#FDE047",
+            color="#94A3B8",
         )
 
         def parse_pip(tf: ft.TextField):
@@ -1086,8 +1093,9 @@ def main(page: ft.Page):
 
         dlg_b = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.COMPARE_ARROWS, "Hitung Batu Beradu ORADO", "#38BDF8"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.COMPARE_ARROWS, "Hitung Batu Beradu ORADO", "#F8FAFC"),
             content=ft.Column(
                 tight=True,
                 spacing=8,
@@ -1102,15 +1110,15 @@ def main(page: ft.Page):
                     matchup_info_lbl,
                     ft.Container(
                         padding=10,
-                        border_radius=8,
-                        bgcolor="#0F172A",
-                        border=border_all(1, "#334155"),
+                        border_radius=10,
+                        bgcolor="#0B1120",
+                        border=border_all(1, "#26FFFFFF"),
                         content=preview_lbl,
                     ),
                 ],
             ),
             actions=[
-                make_btn("Batal", lambda _: close_dlg(dlg_b), width=85, height=36)[0],
+                make_btn("Batal", lambda _: close_dlg(dlg_b), bgcolor="#1E293B", border_color="#334155", width=85, height=36)[0],
                 make_btn("Terapkan Poin", commit_beradu, icon=ft.Icons.CHECK, bgcolor="#10B981", color="#052E16", height=36, px=12)[0],
             ],
         )
@@ -1119,7 +1127,7 @@ def main(page: ft.Page):
     def open_kalkulator_dialog(e=None):
         trigger_sfx("click")
         acc = {"val": 0}
-        total_txt = ft.Text("Total Hitungan: 0 Poin", size=18, weight=ft.FontWeight.W_900, color="#FDE047")
+        total_txt = ft.Text("Total Hitungan: 0 Poin", size=18, weight=ft.FontWeight.W_900, color="#10B981")
 
         def add_val(v: int):
             acc["val"] = max(0, acc["val"] + v)
@@ -1136,7 +1144,7 @@ def main(page: ft.Page):
         rows = []
         for start in (1, 5, 9):
             btns = [
-                make_btn(f"+{n}", lambda _, x=n: add_val(x), bgcolor="#1E293B", expand=True, height=38)[0]
+                make_btn(f"+{n}", lambda _, x=n: add_val(x), bgcolor="#18FFFFFF", border_color="#26FFFFFF", expand=True, height=38)[0]
                 for n in range(start, start + 4)
             ]
             rows.append(ft.Row(btns, spacing=6))
@@ -1152,8 +1160,9 @@ def main(page: ft.Page):
         active_name = state["team_a"] if state["active_team"] == "A" else state["team_b"]
         dlg_k = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.CALCULATE, f"Kalkulator Sisa Kartu ({active_name})", "#5EEAD4"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.CALCULATE, f"Kalkulator Sisa Kartu ({active_name})", "#F8FAFC"),
             content=ft.Column(
                 tight=True,
                 spacing=7,
@@ -1162,8 +1171,8 @@ def main(page: ft.Page):
                     ft.Container(
                         padding=10,
                         border_radius=10,
-                        bgcolor="#0F172A",
-                        border=border_all(1, "#38BDF8"),
+                        bgcolor="#0B1120",
+                        border=border_all(1, "#26FFFFFF"),
                         alignment=ft.alignment.center,
                         content=total_txt,
                     ),
@@ -1171,15 +1180,15 @@ def main(page: ft.Page):
                     ft.Row(
                         spacing=6,
                         controls=[
-                            make_btn("Reset 0", clear_val, icon=ft.Icons.REFRESH, bgcolor="#7F1D1D", color="#FCA5A5", expand=True, height=36)[0],
-                            make_btn("+25", lambda _: add_val(25), bgcolor="#0F3D3E", color="#5EEAD4", expand=True, height=36)[0],
-                            make_btn("+50", lambda _: add_val(50), bgcolor="#0F3D3E", color="#5EEAD4", expand=True, height=36)[0],
+                            make_btn("Reset 0", clear_val, icon=ft.Icons.REFRESH, bgcolor="#18FFFFFF", color="#F87171", border_color="#26FFFFFF", expand=True, height=36)[0],
+                            make_btn("+25", lambda _: add_val(25), bgcolor="#18FFFFFF", color="#E2E8F0", border_color="#26FFFFFF", expand=True, height=36)[0],
+                            make_btn("+50", lambda _: add_val(50), bgcolor="#18FFFFFF", color="#E2E8F0", border_color="#26FFFFFF", expand=True, height=36)[0],
                         ],
                     ),
                 ],
             ),
             actions=[
-                make_btn("Tutup", lambda _: close_dlg(dlg_k), width=85, height=36)[0],
+                make_btn("Tutup", lambda _: close_dlg(dlg_k), bgcolor="#1E293B", border_color="#334155", width=85, height=36)[0],
                 make_btn("Masukkan Poin", apply_calc, icon=ft.Icons.CHECK, bgcolor="#10B981", color="#052E16", height=36, px=12)[0],
             ],
         )
@@ -1221,9 +1230,9 @@ def main(page: ft.Page):
                     on_click=lambda _, v=i: pick_balak(v),
                     ink=True,
                     height=42,
-                    border_radius=9,
-                    bgcolor="#0284C7" if is_cur else "#1E293B",
-                    border=border_all(1.5, "#38BDF8" if is_cur else "#475569"),
+                    border_radius=10,
+                    bgcolor="#10B981" if is_cur else "#18FFFFFF",
+                    border=border_all(1, "#10B981" if is_cur else "#26FFFFFF"),
                     padding=pad(12, 0, 12, 0),
                     content=ft.Row(
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -1239,7 +1248,7 @@ def main(page: ft.Page):
                                         f"Balak {i}-{i}",
                                         size=13,
                                         weight=ft.FontWeight.BOLD,
-                                        color="#FFFFFF" if is_cur else "#FDE047",
+                                        color="#052E16" if is_cur else "#F8FAFC",
                                     ),
                                 ],
                             ),
@@ -1247,7 +1256,7 @@ def main(page: ft.Page):
                                 "AKTIF" if is_cur else "",
                                 size=10.5,
                                 weight=ft.FontWeight.W_900,
-                                color="#FFFFFF",
+                                color="#052E16",
                             ),
                         ],
                     ),
@@ -1256,14 +1265,15 @@ def main(page: ft.Page):
 
         dlg = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.STAR, "Pilih Balak Pembuka", "#38BDF8"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.STAR, "Pilih Balak Pembuka", "#F8FAFC"),
             content=ft.Column(
                 [
                     ft.Text(
                         "Balak bergeser otomatis setiap selesai ronde normal dan tidak berubah saat pelanggaran. Pilih manual bila perlu:",
                         size=11.5,
-                        color="#CBD5E1",
+                        color="#94A3B8",
                     ),
                     *tile_rows,
                 ],
@@ -1272,7 +1282,7 @@ def main(page: ft.Page):
                 width=310,
                 scroll=ft.ScrollMode.AUTO,
             ),
-            actions=[make_btn("Tutup", lambda _: close_dlg(dlg), width=90, height=36)[0]],
+            actions=[make_btn("Tutup", lambda _: close_dlg(dlg), bgcolor="#1E293B", border_color="#334155", width=90, height=36)[0]],
         )
         open_dlg(dlg)
 
@@ -1284,14 +1294,14 @@ def main(page: ft.Page):
                 ft.Container(
                     padding=10,
                     border_radius=10,
-                    bgcolor="#0F172A",
-                    border=border_all(1, "#334155"),
+                    bgcolor="#0B1120",
+                    border=border_all(1, "#26FFFFFF"),
                     content=ft.Column(
                         spacing=4,
                         tight=True,
                         controls=[
-                            ft.Text(judul, size=12.5, weight=ft.FontWeight.BOLD, color="#FDE047"),
-                            ft.Text(isi, size=11.5, color="#E2E8F0"),
+                            ft.Text(judul, size=12.5, weight=ft.FontWeight.BOLD, color="#10B981"),
+                            ft.Text(isi, size=11.5, color="#CBD5E1"),
                         ],
                     ),
                 )
@@ -1299,8 +1309,9 @@ def main(page: ft.Page):
 
         dlg = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.MENU_BOOK, "Regulasi Resmi ORADO", "#38BDF8"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.MENU_BOOK, "Regulasi Resmi ORADO", "#F8FAFC"),
             content=ft.Column(
                 pasal_cards,
                 tight=True,
@@ -1309,17 +1320,17 @@ def main(page: ft.Page):
                 height=340,
                 scroll=ft.ScrollMode.AUTO,
             ),
-            actions=[make_btn("Tutup", lambda _: close_dlg(dlg), bgcolor="#0284C7", color="#FFFFFF", width=95, height=36)[0]],
+            actions=[make_btn("Tutup", lambda _: close_dlg(dlg), bgcolor="#10B981", color="#052E16", width=95, height=36)[0]],
         )
         open_dlg(dlg)
 
     def open_koreksi_dialog(e=None):
         trigger_sfx("click")
-        sa_tf = ft.TextField(label=f"Skor {state['team_a']}", value=str(state["score_a"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True, expand=True)
-        sb_tf = ft.TextField(label=f"Skor {state['team_b']}", value=str(state["score_b"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True, expand=True)
-        seta_tf = ft.TextField(label=f"Set {state['team_a']}", value=str(state["sets_a"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True, expand=True)
-        setb_tf = ft.TextField(label=f"Set {state['team_b']}", value=str(state["sets_b"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True, expand=True)
-        reason_tf = ft.TextField(label="Catatan Koreksi", value="Koreksi hitungan batu", dense=True)
+        sa_tf = ft.TextField(label=f"Skor {state['team_a']}", value=str(state["score_a"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True, expand=True, border_color="#334155", focused_border_color="#10B981")
+        sb_tf = ft.TextField(label=f"Skor {state['team_b']}", value=str(state["score_b"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True, expand=True, border_color="#334155", focused_border_color="#10B981")
+        seta_tf = ft.TextField(label=f"Set {state['team_a']}", value=str(state["sets_a"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True, expand=True, border_color="#334155", focused_border_color="#10B981")
+        setb_tf = ft.TextField(label=f"Set {state['team_b']}", value=str(state["sets_b"]), keyboard_type=ft.KeyboardType.NUMBER, dense=True, expand=True, border_color="#334155", focused_border_color="#10B981")
+        reason_tf = ft.TextField(label="Catatan Koreksi", value="Koreksi hitungan batu", dense=True, border_color="#334155", focused_border_color="#10B981")
 
         def ask_confirm_koreksi(_):
             try:
@@ -1357,13 +1368,14 @@ def main(page: ft.Page):
                 ),
                 confirm_label="Ya, Simpan Koreksi",
                 on_confirm=commit_koreksi,
-                accent_color="#0F766E",
+                accent_color="#10B981",
             )
 
         dlg = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.EDIT, "Koreksi Manual Skor", "#5EEAD4"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.EDIT, "Koreksi Manual Skor", "#F8FAFC"),
             content=ft.Column(
                 [ft.Row([sa_tf, sb_tf], spacing=8), ft.Row([seta_tf, setb_tf], spacing=8), reason_tf],
                 tight=True,
@@ -1371,8 +1383,8 @@ def main(page: ft.Page):
                 width=350,
             ),
             actions=[
-                make_btn("Batal", lambda _: close_dlg(dlg), width=85, height=36)[0],
-                make_btn("Lanjut Konfirmasi", ask_confirm_koreksi, icon=ft.Icons.CHECK, bgcolor="#10B981", color="#06281E", height=36, px=12)[0],
+                make_btn("Batal", lambda _: close_dlg(dlg), bgcolor="#1E293B", border_color="#334155", width=85, height=36)[0],
+                make_btn("Lanjut Konfirmasi", ask_confirm_koreksi, icon=ft.Icons.CHECK, bgcolor="#10B981", color="#052E16", height=36, px=12)[0],
             ],
         )
         open_dlg(dlg)
@@ -1384,19 +1396,18 @@ def main(page: ft.Page):
         trigger_sfx("sfx_whistle")
 
         off_sel = {"val": state["active_team"]}
-        btn_oa, lbl_oa, _ = make_btn(f"Pelanggar: {state['team_a']}", None, bgcolor="#DC2626", color="#FFFFFF", expand=True, height=38)
-        btn_ob, lbl_ob, _ = make_btn(f"Pelanggar: {state['team_b']}", None, bgcolor="#1E293B", color="#94A3B8", expand=True, height=38)
-        benefit_info_lbl = ft.Text("", size=11.5, weight=ft.FontWeight.BOLD, color="#93C5FD")
+        btn_oa, lbl_oa, _ = make_btn(f"Pelanggar: {state['team_a']}", None, bgcolor="#DC2626", color="#FFFFFF", border_color="#26FFFFFF", expand=True, height=38)
+        btn_ob, lbl_ob, _ = make_btn(f"Pelanggar: {state['team_b']}", None, bgcolor="#18FFFFFF", color="#94A3B8", border_color="#26FFFFFF", expand=True, height=38)
+        benefit_info_lbl = ft.Text("", size=11.5, weight=ft.FontWeight.W_600, color="#94A3B8")
 
         def set_off(c: str):
             off_sel["val"] = c
-            btn_oa.bgcolor = "#DC2626" if c == "A" else "#1E293B"
+            btn_oa.bgcolor = "#DC2626" if c == "A" else "#18FFFFFF"
             lbl_oa.color = "#FFFFFF" if c == "A" else "#94A3B8"
-            btn_ob.bgcolor = "#2563EB" if c == "B" else "#1E293B"
+            btn_ob.bgcolor = "#2563EB" if c == "B" else "#18FFFFFF"
             lbl_ob.color = "#FFFFFF" if c == "B" else "#94A3B8"
             ben_name = state["team_b"] if c == "A" else state["team_a"]
-            benefit_info_lbl.value = f"Poin / Kemenangan masuk ke lawan: {ben_name} (balak tidak berubah)"
-            benefit_info_lbl.color = "#93C5FD" if c == "A" else "#FCA5A5"
+            benefit_info_lbl.value = f"Poin / kemenangan masuk ke lawan: {ben_name} (balak tidak berubah)"
             page.update()
 
         btn_oa.on_click = lambda _: set_off("A")
@@ -1426,24 +1437,13 @@ def main(page: ft.Page):
             elif jenis == "pass_set":
                 save_snapshot(f"Pass Palsu Berat ({off_name})")
                 trigger_voice("pass_palsu_kalah", immediate=True)
-                finish_set(
-                    beneficiary,
-                    f"PASS PALSU BERAT ({off_name})",
-                    allow_apollo=False,
-                    advance_balak=False,
-                )
+                finish_set(beneficiary, f"PASS PALSU BERAT ({off_name})", allow_apollo=False, advance_balak=False)
                 persist_state()
                 refresh_ui()
             elif jenis == "wo":
                 save_snapshot(f"Walkover ({off_name})")
                 trigger_voice("wo", immediate=True)
-                finish_set(
-                    beneficiary,
-                    f"WALKOVER ({off_name})",
-                    force_match_win=True,
-                    allow_apollo=False,
-                    advance_balak=False,
-                )
+                finish_set(beneficiary, f"WALKOVER ({off_name})", force_match_win=True, allow_apollo=False, advance_balak=False)
                 persist_state()
                 refresh_ui()
 
@@ -1460,26 +1460,52 @@ def main(page: ft.Page):
                 accent_color="#DC2626",
             )
 
+        def penalty_card(title: str, subtitle: str, dot_color: str, jenis: str):
+            return ft.Container(
+                padding=pad(14, 9, 14, 9),
+                border_radius=12,
+                bgcolor="#18FFFFFF",
+                border=border_all(1, "#26FFFFFF"),
+                ink=True,
+                on_click=lambda _: minta_konfirmasi_hukum(jenis, title),
+                content=ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Column(
+                            spacing=1,
+                            tight=True,
+                            controls=[
+                                ft.Text(title, size=12.5, weight=ft.FontWeight.W_600, color="#F8FAFC"),
+                                ft.Text(subtitle, size=10.5, color="#94A3B8"),
+                            ],
+                        ),
+                        ft.Container(width=10, height=10, border_radius=999, bgcolor=dot_color),
+                    ],
+                ),
+            )
+
         dlg = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.GAVEL, "Pelanggaran & Penalti ORADO", "#FCA5A5"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.GAVEL, "Pelanggaran & Penalti ORADO", "#F8FAFC"),
             content=ft.Column(
                 [
                     ft.Row([btn_oa, btn_ob], spacing=6),
                     benefit_info_lbl,
-                    ft.Row([make_btn("Peringatan Ringan", lambda _: minta_konfirmasi_hukum("ringan", "Peringatan Ringan"), expand=True, height=38)[0]]),
-                    ft.Row([make_btn("Penalti +11 Poin ke Lawan", lambda _: minta_konfirmasi_hukum("p11", "Penalti +11 Poin"), bgcolor="#991B1B", expand=True, height=38)[0]]),
-                    ft.Row([make_btn("Penalti +25 Poin ke Lawan", lambda _: minta_konfirmasi_hukum("p25", "Penalti +25 Poin"), bgcolor="#B91C1C", expand=True, height=38)[0]]),
-                    ft.Row([make_btn("Pass Palsu (+50 Poin ke Lawan)", lambda _: minta_konfirmasi_hukum("pass50", "Pass Palsu +50 Poin"), bgcolor="#B45309", expand=True, height=38)[0]]),
-                    ft.Row([make_btn("Pass Palsu Berat (Kalah Set)", lambda _: minta_konfirmasi_hukum("pass_set", "Pass Palsu Berat (Kalah Set)"), bgcolor="#DC2626", expand=True, height=38)[0]]),
-                    ft.Row([make_btn("Walkover / Diskualifikasi (Kalah Laga)", lambda _: minta_konfirmasi_hukum("wo", "Walkover / Kalah Laga"), bgcolor="#7F1D1D", expand=True, height=38)[0]]),
+                    penalty_card("Peringatan Ringan", "Teguran lisan wasit (tanpa poin)", "#F59E0B", "ringan"),
+                    penalty_card("Penalti +11 Poin ke Lawan", "Pelanggaran teknis ringan", "#FB923C", "p11"),
+                    penalty_card("Penalti +25 Poin ke Lawan", "Pelanggaran teknis sedang", "#FB923C", "p25"),
+                    penalty_card("Pass Palsu (+50 Poin ke Lawan)", "Kesalahan pass palsu", "#F97316", "pass50"),
+                    penalty_card("Pass Palsu Berat (Kalah Set)", "Langsung kalah set berjalan", "#EF4444", "pass_set"),
+                    penalty_card("Walkover / Diskualifikasi (Kalah Laga)", "Langsung kalah pertandingan", "#DC2626", "wo"),
                 ],
                 tight=True,
-                spacing=6,
-                width=355,
+                spacing=7,
+                width=380,
             ),
-            actions=[make_btn("Tutup", lambda _: close_dlg(dlg), width=90, height=36)[0]],
+            actions=[make_btn("Tutup", lambda _: close_dlg(dlg), bgcolor="#1E293B", border_color="#334155", width=90, height=36)[0]],
         )
         open_dlg(dlg)
 
@@ -1491,8 +1517,8 @@ def main(page: ft.Page):
         dur_sel = {"val": state["timer_preset"]}
         official_locked = is_official_running()
 
-        btn_off, lbl_off, ico_off = make_btn("Mode Resmi", None, icon=ft.Icons.EMOJI_EVENTS, expand=True, height=36, font_size=11.5)
-        btn_cas, lbl_cas, ico_cas = make_btn("Mode Santai", None, icon=ft.Icons.LOCAL_CAFE, expand=True, height=36, font_size=11.5)
+        btn_off, lbl_off, ico_off = make_btn("Mode Resmi", None, icon=ft.Icons.EMOJI_EVENTS, border_color="#26FFFFFF", expand=True, height=36, font_size=11.5)
+        btn_cas, lbl_cas, ico_cas = make_btn("Mode Santai", None, icon=ft.Icons.LOCAL_CAFE, border_color="#26FFFFFF", expand=True, height=36, font_size=11.5)
         lock_note = ft.Text(
             "Mode Santai terkunci selama pertandingan Resmi sedang berjalan.",
             size=10.5,
@@ -1500,54 +1526,57 @@ def main(page: ft.Page):
             visible=official_locked,
         )
 
-        btn_2v2, lbl_2v2, _ = make_btn("2 VS 2 (Pasangan)", None, expand=True, height=35)
-        btn_1v1, lbl_1v1, _ = make_btn("1 VS 1 (Tunggal)", None, expand=True, height=35)
-        btn_bo3, lbl_bo3, _ = make_btn("BO3 (2 Set)", None, expand=True, height=35)
-        btn_bo5, lbl_bo5, _ = make_btn("BO5 (3 Set)", None, expand=True, height=35)
+        btn_2v2, lbl_2v2, _ = make_btn("2 VS 2 (Pasangan)", None, border_color="#26FFFFFF", expand=True, height=35)
+        btn_1v1, lbl_1v1, _ = make_btn("1 VS 1 (Tunggal)", None, border_color="#26FFFFFF", expand=True, height=35)
+        btn_bo3, lbl_bo3, _ = make_btn("BO3 (2 Set)", None, border_color="#26FFFFFF", expand=True, height=35)
+        btn_bo5, lbl_bo5, _ = make_btn("BO5 (3 Set)", None, border_color="#26FFFFFF", expand=True, height=35)
 
         dur_pills = {}
         for sec_v, sec_lbl in [(30, "30s"), (45, "45s"), (60, "60s"), (300, "5m")]:
-            b, l, _ = make_btn(sec_lbl, None, expand=True, height=34)
+            b, l, _ = make_btn(sec_lbl, None, border_color="#26FFFFFF", expand=True, height=34)
             dur_pills[sec_v] = (b, l)
 
-        dur_row = ft.Row([dur_pills[k][0] for k in [30, 45, 60, 300]], spacing=5)
-        ev_tf = ft.TextField(label="Nama Kejuaraan / Event", value=state["event_name"], dense=True)
-        venue_tf = ft.TextField(label="Lokasi / Venue Turnamen", value=state["venue_name"], dense=True)
-        table_tf = ft.TextField(label="Nomor Meja", value=state["table_no"], expand=True, dense=True)
-        stage_tf = ft.TextField(label="Babak / Stage", value=state["stage_name"], expand=True, dense=True)
+        dur_row = ft.Row([dur_pills[k][0] for k in [30, 45, 60, 300]], spacing=6)
+
+        tf_kw = dict(dense=True, border_color="#334155", focused_border_color="#10B981", bgcolor="#0B1120")
+        ev_tf = ft.TextField(label="Nama Kejuaraan / Event", value=state["event_name"], **tf_kw)
+        venue_tf = ft.TextField(label="Lokasi / Venue Turnamen", value=state["venue_name"], **tf_kw)
+        table_tf = ft.TextField(label="Nomor Meja", value=state["table_no"], expand=True, **tf_kw)
+        stage_tf = ft.TextField(label="Babak / Stage", value=state["stage_name"], expand=True, **tf_kw)
         table_stage_row = ft.Row([table_tf, stage_tf], spacing=6)
 
-        ta_tf = ft.TextField(label="Nama Tim Merah", value=state["team_a"], dense=True)
-        pa1_tf = ft.TextField(label="Pemain M1 (Merah 1)", value=state["player_a1"], expand=True, dense=True)
-        pa2_tf = ft.TextField(label="Pemain M2 (Merah 2)", value=state["player_a2"], expand=True, dense=True)
-        tb_tf = ft.TextField(label="Nama Tim Biru", value=state["team_b"], dense=True)
-        pb1_tf = ft.TextField(label="Pemain B1 (Biru 1)", value=state["player_b1"], expand=True, dense=True)
-        pb2_tf = ft.TextField(label="Pemain B2 (Biru 2)", value=state["player_b2"], expand=True, dense=True)
+        ta_tf = ft.TextField(label="Nama Tim Merah", value=state["team_a"], **tf_kw)
+        pa1_tf = ft.TextField(label="Pemain M1 (Merah 1)", value=state["player_a1"], expand=True, **tf_kw)
+        pa2_tf = ft.TextField(label="Pemain M2 (Merah 2)", value=state["player_a2"], expand=True, **tf_kw)
+        tb_tf = ft.TextField(label="Nama Tim Biru", value=state["team_b"], **tf_kw)
+        pb1_tf = ft.TextField(label="Pemain B1 (Biru 1)", value=state["player_b1"], expand=True, **tf_kw)
+        pb2_tf = ft.TextField(label="Pemain B2 (Biru 2)", value=state["player_b2"], expand=True, **tf_kw)
 
-        ref_tf = ft.TextField(label="Nama Wasit Utama", value=state["ref_name"], expand=True, dense=True)
-        refid_tf = ft.TextField(label="ID / Lisensi Wasit", value=state["ref_id"], expand=True, dense=True)
+        ref_tf = ft.TextField(label="Nama Wasit Utama", value=state["ref_name"], expand=True, **tf_kw)
+        refid_tf = ft.TextField(label="ID / Lisensi Wasit", value=state["ref_id"], expand=True, **tf_kw)
         ref_row = ft.Row([ref_tf, refid_tf], spacing=6)
 
-        red_tf = ft.TextField(label="Kapten Merah", value=state["red_name"], expand=True, dense=True)
-        blue_tf = ft.TextField(label="Kapten Biru", value=state["blue_name"], expand=True, dense=True)
+        red_tf = ft.TextField(label="Kapten Merah", value=state["red_name"], expand=True, **tf_kw)
+        blue_tf = ft.TextField(label="Kapten Biru", value=state["blue_name"], expand=True, **tf_kw)
         cap_row = ft.Row([red_tf, blue_tf], spacing=6)
 
         def sync_setup():
+            # Satu warna aksen utama tenang (#10B981) untuk tombol aktif agar tidak tabrakan
             is_cas_sel = prof_sel["val"] == "casual"
-            btn_off.bgcolor = "#10B981" if not is_cas_sel else "#1E293B"
+            btn_off.bgcolor = "#10B981" if not is_cas_sel else "#18FFFFFF"
             lbl_off.color = "#052E16" if not is_cas_sel else "#CBD5E1"
             ico_off.color = lbl_off.color
 
             if official_locked:
-                btn_cas.bgcolor = "#1E293B"
+                btn_cas.bgcolor = "#18FFFFFF"
                 lbl_cas.value = "Santai (Terkunci)"
                 lbl_cas.color = "#64748B"
                 ico_cas.name = ft.Icons.LOCK
                 ico_cas.color = "#64748B"
             else:
-                btn_cas.bgcolor = "#F59E0B" if is_cas_sel else "#1E293B"
+                btn_cas.bgcolor = "#10B981" if is_cas_sel else "#18FFFFFF"
                 lbl_cas.value = "Mode Santai"
-                lbl_cas.color = "#451A03" if is_cas_sel else "#CBD5E1"
+                lbl_cas.color = "#052E16" if is_cas_sel else "#CBD5E1"
                 ico_cas.name = ft.Icons.LOCAL_CAFE
                 ico_cas.color = lbl_cas.color
 
@@ -1559,23 +1588,23 @@ def main(page: ft.Page):
             cap_row.visible = not is_cas_sel
 
             m = mode_sel["val"]
-            btn_2v2.bgcolor = "#10B981" if m == "2V2" else "#1E293B"
-            lbl_2v2.color = "#06281E" if m == "2V2" else "#E2E8F0"
-            btn_1v1.bgcolor = "#10B981" if m == "1V1" else "#1E293B"
-            lbl_1v1.color = "#06281E" if m == "1V1" else "#E2E8F0"
+            btn_2v2.bgcolor = "#10B981" if m == "2V2" else "#18FFFFFF"
+            lbl_2v2.color = "#052E16" if m == "2V2" else "#CBD5E1"
+            btn_1v1.bgcolor = "#10B981" if m == "1V1" else "#18FFFFFF"
+            lbl_1v1.color = "#052E16" if m == "1V1" else "#CBD5E1"
             pa2_tf.visible = m == "2V2"
             pb2_tf.visible = m == "2V2"
 
             f = fmt_sel["val"]
-            btn_bo3.bgcolor = "#38BDF8" if f == "BO3" else "#1E293B"
-            lbl_bo3.color = "#06281E" if f == "BO3" else "#E2E8F0"
-            btn_bo5.bgcolor = "#38BDF8" if f == "BO5" else "#1E293B"
-            lbl_bo5.color = "#06281E" if f == "BO5" else "#E2E8F0"
+            btn_bo3.bgcolor = "#10B981" if f == "BO3" else "#18FFFFFF"
+            lbl_bo3.color = "#052E16" if f == "BO3" else "#CBD5E1"
+            btn_bo5.bgcolor = "#10B981" if f == "BO5" else "#18FFFFFF"
+            lbl_bo5.color = "#052E16" if f == "BO5" else "#CBD5E1"
 
             for sv, (bc, lc) in dur_pills.items():
                 act = dur_sel["val"] == sv
-                bc.bgcolor = "#FACC15" if act else "#1E293B"
-                lc.color = "#0F172A" if act else "#E2E8F0"
+                bc.bgcolor = "#10B981" if act else "#18FFFFFF"
+                lc.color = "#052E16" if act else "#CBD5E1"
 
         def pick_prof(target_p: str):
             if target_p == "casual" and official_locked:
@@ -1634,26 +1663,27 @@ def main(page: ft.Page):
             "Mulai Laga Baru (0-0)",
             lambda _: (close_dlg(dlg), open_new_match_dialog()),
             icon=ft.Icons.ADD_BOX,
-            bgcolor="#0F3D3E",
-            color="#5EEAD4",
-            border_color="#0D9488",
+            bgcolor="#18FFFFFF",
+            color="#10B981",
+            border_color="#33FFFFFF",
             expand=True,
             height=38,
         )
 
         dlg = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.SETTINGS, "Menu & Setup Pertandingan", "#38BDF8"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.SETTINGS, "Menu & Setup Pertandingan", "#F8FAFC"),
             content=ft.Column(
                 [
                     ft.Row([quick_new_match_btn]),
-                    ft.Divider(height=4, color="#334155"),
-                    ft.Text("Profil Aplikasi:", size=11, color="#94A3B8", weight=ft.FontWeight.BOLD),
+                    ft.Divider(height=6, color="#26FFFFFF"),
+                    ft.Text("Profil Aplikasi", size=11, color="#94A3B8", weight=ft.FontWeight.BOLD),
                     ft.Row([btn_off, btn_cas], spacing=6),
                     lock_note,
-                    ft.Divider(height=4, color="#334155"),
-                    ft.Text("Format & Durasi Waktu:", size=11, color="#94A3B8", weight=ft.FontWeight.BOLD),
+                    ft.Divider(height=6, color="#26FFFFFF"),
+                    ft.Text("Format & Durasi Waktu", size=11, color="#94A3B8", weight=ft.FontWeight.BOLD),
                     ft.Row([btn_2v2, btn_1v1], spacing=6),
                     ft.Row([btn_bo3, btn_bo5], spacing=6),
                     dur_row,
@@ -1668,14 +1698,14 @@ def main(page: ft.Page):
                     cap_row,
                 ],
                 tight=True,
-                spacing=7,
-                width=390,
-                height=390,
+                spacing=8,
+                width=400,
+                height=400,
                 scroll=ft.ScrollMode.AUTO,
             ),
             actions=[
-                make_btn("Batal", lambda _: close_dlg(dlg), width=85, height=36)[0],
-                make_btn("Simpan", simpan, icon=ft.Icons.CHECK, bgcolor="#10B981", color="#06281E", width=115, height=36)[0],
+                make_btn("Batal", lambda _: close_dlg(dlg), bgcolor="#1E293B", border_color="#334155", width=85, height=36)[0],
+                make_btn("Simpan", simpan, icon=ft.Icons.CHECK, bgcolor="#10B981", color="#052E16", width=115, height=36)[0],
             ],
         )
         open_dlg(dlg)
@@ -1710,31 +1740,35 @@ def main(page: ft.Page):
 
         dlg_prev = ft.AlertDialog(
             modal=True,
-            bgcolor="#161B26",
-            title=dialog_title(ft.Icons.VISIBILITY, "Preview Berita Acara Resmi", "#38BDF8"),
+            bgcolor="#111827",
+            shape=ft.RoundedRectangleBorder(radius=16),
+            title=dialog_title(ft.Icons.VISIBILITY, "Preview Berita Acara Resmi", "#F8FAFC"),
             content=ft.Container(
                 width=420,
                 height=360,
                 padding=10,
                 border_radius=10,
-                bgcolor="#0B0F19",
-                border=border_all(1, "#334155"),
+                bgcolor="#0B1120",
+                border=border_all(1, "#26FFFFFF"),
                 content=ft.Column(
                     scroll=ft.ScrollMode.AUTO,
                     controls=[ft.Text(preview_body, size=11, font_family="monospace", selectable=True, color="#E2E8F0")],
                 ),
             ),
             actions=[
-                make_btn("Kembali", lambda _: close_dlg(dlg_prev), width=85, height=36)[0],
-                make_btn("Sahkan & Arsipkan", lambda _: (close_dlg(dlg_prev), archive_current_match(False)), icon=ft.Icons.FOLDER, bgcolor="#0284C7", height=36, px=12)[0],
-                make_btn("Cetak PDF A4", lambda _: send_bridge("export_pdf_a4", p, immediate=True), icon=ft.Icons.PRINT, bgcolor="#10B981", color="#06281E", height=36, px=12)[0],
+                make_btn("Kembali", lambda _: close_dlg(dlg_prev), bgcolor="#1E293B", border_color="#334155", width=85, height=36)[0],
+                make_btn("Sahkan & Arsipkan", lambda _: (close_dlg(dlg_prev), archive_current_match(False)), icon=ft.Icons.FOLDER, bgcolor="#18FFFFFF", border_color="#33FFFFFF", height=36, px=12)[0],
+                make_btn("Cetak PDF A4", lambda _: send_bridge("export_pdf_a4", p, immediate=True), icon=ft.Icons.PRINT, bgcolor="#10B981", color="#052E16", height=36, px=12)[0],
             ],
         )
         open_dlg(dlg_prev)
 
-    ba_fs_title = ft.Text("BERITA ACARA, CATATAN WASIT & TTD RESMI", size=14.5, weight=ft.FontWeight.W_900, color="#FDE047")
-    ba_fs_subtitle = ft.Text("", size=11, color="#CBD5E1")
-    ba_fs_score_summary = ft.Text("", size=12, weight=ft.FontWeight.BOLD, color="#38BDF8")
+    # =========================================================================
+    # BERITA ACARA & TTD RESMI (LIQUID GLASS TENANG & ELEGAN)
+    # =========================================================================
+    ba_fs_title = ft.Text("BERITA ACARA, CATATAN WASIT & TTD RESMI", size=14.5, weight=ft.FontWeight.W_900, color="#F8FAFC")
+    ba_fs_subtitle = ft.Text("", size=11, color="#94A3B8")
+    ba_fs_score_summary = ft.Text("", size=12, weight=ft.FontWeight.BOLD, color="#10B981")
 
     ba_note_tf = ft.TextField(
         label="Catatan Resmi Wasit (Pilih 3 poin cepat di atas atau ketik manual)",
@@ -1744,6 +1778,9 @@ def main(page: ft.Page):
         max_lines=3,
         dense=True,
         text_size=12.5,
+        border_color="#334155",
+        focused_border_color="#10B981",
+        bgcolor="#0B1120",
     )
 
     def on_ba_note_change(ev):
@@ -1762,25 +1799,25 @@ def main(page: ft.Page):
         spacing=6,
         scroll=ft.ScrollMode.AUTO,
         controls=[
-            make_btn("1. Tertib & sah sesuai ORADO", lambda _: set_ba_preset_note("Pertandingan berjalan tertib & sah sesuai regulasi ORADO."), bgcolor="#0F172A", color="#CBD5E1", border_color="#334155", height=34, font_size=11)[0],
-            make_btn("2. Sah via Batu Beradu", lambda _: set_ba_preset_note("Kemenangan sah melalui perhitungan sistem Batu Beradu."), bgcolor="#0F172A", color="#CBD5E1", border_color="#334155", height=34, font_size=11)[0],
-            make_btn("3. Disertai sanksi/penalti wasit", lambda _: set_ba_preset_note("Kemenangan set/laga disertai keputusan sanksi/penalti resmi wasit."), bgcolor="#0F172A", color="#CBD5E1", border_color="#334155", height=34, font_size=11)[0],
+            make_btn("1. Tertib & sah sesuai ORADO", lambda _: set_ba_preset_note("Pertandingan berjalan tertib & sah sesuai regulasi ORADO."), bgcolor="#18FFFFFF", color="#E2E8F0", border_color="#26FFFFFF", height=34, font_size=11)[0],
+            make_btn("2. Sah via Batu Beradu", lambda _: set_ba_preset_note("Kemenangan sah melalui perhitungan sistem Batu Beradu."), bgcolor="#18FFFFFF", color="#E2E8F0", border_color="#26FFFFFF", height=34, font_size=11)[0],
+            make_btn("3. Disertai sanksi/penalti wasit", lambda _: set_ba_preset_note("Kemenangan set/laga disertai keputusan sanksi/penalti resmi wasit."), bgcolor="#18FFFFFF", color="#E2E8F0", border_color="#26FFFFFF", height=34, font_size=11)[0],
         ],
     )
 
-    ttd_lock_ico = ft.Icon(ft.Icons.LOCK, size=18, color="#FCA5A5")
+    ttd_lock_ico = ft.Icon(ft.Icons.LOCK_OUTLINE, size=18, color="#F59E0B")
     ttd_lock_banner_txt = ft.Text(
         "AKSES TANDA TANGAN TERKUNCI — Pertandingan masih berjalan. Selesaikan laga terlebih dahulu untuk membuka kanvas TTD.",
         size=12,
-        weight=ft.FontWeight.BOLD,
-        color="#FCA5A5",
+        weight=ft.FontWeight.W_600,
+        color="#E2E8F0",
         expand=True,
     )
     ttd_lock_banner = ft.Container(
-        padding=pad(12, 8, 12, 8),
+        padding=pad(12, 9, 12, 9),
         border_radius=10,
-        bgcolor="#450A0A",
-        border=border_all(1.5, "#EF4444"),
+        bgcolor="#26F59E0B",
+        border=border_all(1, "#66F59E0B"),
         content=ft.Row(spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[ttd_lock_ico, ttd_lock_banner_txt]),
     )
 
@@ -1788,9 +1825,9 @@ def main(page: ft.Page):
 
     def build_sig_card(role_key: str, role_title: str, accent_hex: str):
         active_path = {"obj": None, "pts": None}
-        name_lbl = ft.Text(role_title, size=12.5, weight=ft.FontWeight.W_900, color="#FFFFFF")
-        status_badge_txt = ft.Text("TERKUNCI", size=10.5, weight=ft.FontWeight.BOLD, color="#FCA5A5")
-        status_badge = ft.Container(padding=pad(8, 3, 8, 3), border_radius=8, bgcolor="#7F1D1D", content=status_badge_txt)
+        name_lbl = ft.Text(role_title, size=12, weight=ft.FontWeight.W_700, color="#F8FAFC")
+        status_badge_txt = ft.Text("TERKUNCI", size=10, weight=ft.FontWeight.BOLD, color=accent_hex)
+        status_badge = ft.Container(padding=pad(8, 3, 8, 3), border_radius=999, bgcolor="#26FFFFFF", content=status_badge_txt)
         canvas_ctrl = cv.Canvas(shapes=[], expand=True)
 
         def on_pan_start(e: ft.DragStartEvent):
@@ -1818,7 +1855,7 @@ def main(page: ft.Page):
         gesture_box = ft.GestureDetector(on_pan_start=on_pan_start, on_pan_update=on_pan_update, drag_interval=8, content=canvas_ctrl)
         lock_overlay = ft.Container(
             visible=True,
-            bgcolor="#D90F172A",
+            bgcolor="#E60B1120",
             alignment=ft.alignment.center,
             padding=8,
             on_click=lambda _: show_snack("Akses TTD terkunci hingga pertandingan selesai."),
@@ -1827,23 +1864,23 @@ def main(page: ft.Page):
                 spacing=4,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
-                    ft.Icon(ft.Icons.LOCK, size=24, color="#FCA5A5"),
-                    ft.Text("TTD TERKUNCI\n(Terbuka Setelah Laga Selesai)", size=11.5, weight=ft.FontWeight.BOLD, color="#FCA5A5", text_align=ft.TextAlign.CENTER),
+                    ft.Icon(ft.Icons.LOCK_OUTLINE, size=22, color="#94A3B8"),
+                    ft.Text("TTD TERKUNCI\n(Terbuka Setelah Laga Selesai)", size=11, weight=ft.FontWeight.W_600, color="#94A3B8", text_align=ft.TextAlign.CENTER),
                 ],
             ),
         )
         pad_frame = ft.Container(
-            height=140,
+            height=135,
             border_radius=10,
             bgcolor="#FFFFFF",
-            border=border_all(2, accent_hex),
+            border=border_all(1, "#26FFFFFF"),
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
             content=ft.Stack(
                 expand=True,
                 controls=[
                     ft.Container(
                         alignment=ft.alignment.bottom_center,
-                        padding=pad(12, 0, 12, 16),
+                        padding=pad(12, 0, 12, 14),
                         content=ft.Column(
                             tight=True,
                             spacing=2,
@@ -1888,17 +1925,17 @@ def main(page: ft.Page):
             page.update()
             show_snack(f"TTD {name_lbl.value} disahkan.")
 
-        btn_clear, _, _ = make_btn("Ulang", clear_this_sig, icon=ft.Icons.BACKSPACE, bgcolor="#1E293B", color="#FCA5A5", border_color="#475569", expand=True, height=36, font_size=11)
-        btn_sign, btn_sign_txt, btn_sign_ico = make_btn("Sahkan TTD", approve_this_sig, icon=ft.Icons.CHECK, bgcolor="#059669", color="#FFFFFF", expand=True, height=36, font_size=11)
+        btn_clear, _, _ = make_btn("Ulang", clear_this_sig, icon=ft.Icons.BACKSPACE, bgcolor="#18FFFFFF", color="#CBD5E1", border_color="#26FFFFFF", expand=True, height=35, font_size=11)
+        btn_sign, btn_sign_txt, btn_sign_ico = make_btn("Sahkan TTD", approve_this_sig, icon=ft.Icons.CHECK, bgcolor="#10B981", color="#052E16", expand=True, height=35, font_size=11)
 
         card = ft.Container(
             expand=True,
-            padding=10,
-            border_radius=12,
-            bgcolor="#0F172A",
-            border=border_all(1.5, accent_hex),
+            padding=12,
+            border_radius=14,
+            bgcolor="#18FFFFFF",
+            border=border_all(1, "#26FFFFFF"),
             content=ft.Column(
-                spacing=6,
+                spacing=8,
                 tight=True,
                 controls=[ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[name_lbl, status_badge]), pad_frame, ts_lbl, ft.Row(spacing=6, controls=[btn_clear, btn_sign])],
             ),
@@ -1915,6 +1952,7 @@ def main(page: ft.Page):
             "btn_sign": btn_sign,
             "btn_sign_txt": btn_sign_txt,
             "btn_sign_ico": btn_sign_ico,
+            "accent_hex": accent_hex,
         }
         return card
 
@@ -1926,7 +1964,7 @@ def main(page: ft.Page):
     ba_header_host = ft.Container()
     ba_logs_txt = ft.Text("", size=10.5, font_family="monospace", color="#CBD5E1")
     ba_archive_col = ft.Column(tight=True, spacing=5)
-    ba_archive_hdr = ft.Text("Arsip Pertandingan Resmi (0)", size=12, weight=ft.FontWeight.BOLD, color="#38BDF8")
+    ba_archive_hdr = ft.Text("Arsip Pertandingan Resmi (0)", size=12, weight=ft.FontWeight.BOLD, color="#F8FAFC")
 
     def rebuild_sig_shapes(role_key: str):
         w = sig_widgets[role_key]
@@ -1952,7 +1990,7 @@ def main(page: ft.Page):
         refresh_ui()
         show_snack("Catatan Wasit & TTD tersimpan. Kembali ke Papan Skor.")
 
-    ba_back_btn, _, _ = make_btn("Kembali ke Papan Skor", close_berita_acara_fullscreen, icon=ft.Icons.ARROW_BACK, bgcolor="#1E293B", color="#FDE047", border_color="#F59E0B", height=38, px=12)
+    ba_back_btn, _, _ = make_btn("Kembali ke Papan Skor", close_berita_acara_fullscreen, icon=ft.Icons.ARROW_BACK, bgcolor="#18FFFFFF", color="#F8FAFC", border_color="#33FFFFFF", height=38, px=12)
 
     def sync_ba_fullscreen():
         pw = getattr(page, "width", None) or 1024
@@ -1964,7 +2002,7 @@ def main(page: ft.Page):
                 sig_cards_host.content = ft.Column(spacing=8, tight=True, controls=[sig_card_ref, sig_card_red, sig_card_blue])
             else:
                 ba_header_host.content = ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[ft.Column(spacing=2, tight=True, expand=True, controls=[ba_fs_title, ba_fs_subtitle, ba_fs_score_summary]), ba_back_btn])
-                sig_cards_host.content = ft.Row(spacing=8, vertical_alignment=ft.CrossAxisAlignment.START, controls=[sig_card_ref, sig_card_red, sig_card_blue])
+                sig_cards_host.content = ft.Row(spacing=10, vertical_alignment=ft.CrossAxisAlignment.START, controls=[sig_card_ref, sig_card_red, sig_card_blue])
 
         ba_fs_subtitle.value = f"{state['event_name']} • {state['venue_name']} • {state['table_no']} ({state['stage_name']}) • {state['match_mode']} {state['format']}"
         ba_fs_score_summary.value = f"{state['team_a']} [Set {state['sets_a']} | Poin {state['score_a']}]   VS   {state['team_b']} [Set {state['sets_b']} | Poin {state['score_b']}]   •   Status: {state['status_label']}"
@@ -1972,18 +2010,18 @@ def main(page: ft.Page):
 
         locked = not state["match_over"]
         if locked:
-            ttd_lock_banner.bgcolor = "#450A0A"
-            ttd_lock_banner.border = border_all(1.5, "#EF4444")
-            ttd_lock_ico.name = ft.Icons.LOCK
-            ttd_lock_ico.color = "#FCA5A5"
-            ttd_lock_banner_txt.color = "#FCA5A5"
+            ttd_lock_banner.bgcolor = "#26F59E0B"
+            ttd_lock_banner.border = border_all(1, "#66F59E0B")
+            ttd_lock_ico.name = ft.Icons.LOCK_OUTLINE
+            ttd_lock_ico.color = "#F59E0B"
+            ttd_lock_banner_txt.color = "#E2E8F0"
             ttd_lock_banner_txt.value = "AKSES TANDA TANGAN TERKUNCI — Pertandingan sedang berjalan. Selesaikan pertandingan terlebih dahulu untuk membuka kanvas TTD."
         else:
-            ttd_lock_banner.bgcolor = "#052E16"
-            ttd_lock_banner.border = border_all(1.5, "#10B981")
+            ttd_lock_banner.bgcolor = "#2610B981"
+            ttd_lock_banner.border = border_all(1, "#6610B981")
             ttd_lock_ico.name = ft.Icons.LOCK_OPEN
-            ttd_lock_ico.color = "#6EE7B7"
-            ttd_lock_banner_txt.color = "#6EE7B7"
+            ttd_lock_ico.color = "#10B981"
+            ttd_lock_banner_txt.color = "#E2E8F0"
             ttd_lock_banner_txt.value = "PERTANDINGAN SELESAI — Silakan goreskan tanda tangan Wasit, Kapten Merah & Kapten Biru lalu ketuk Sahkan TTD."
 
         role_meta = {"ref": f"WASIT: {state['ref_name']} ({state['ref_id']})", "red": f"MERAH: {state['red_name']}", "blue": f"BIRU: {state['blue_name']}"}
@@ -1995,28 +2033,28 @@ def main(page: ft.Page):
             w["lock_overlay"].visible = locked
             if locked:
                 w["status_badge_txt"].value = "TERKUNCI"
-                w["status_badge_txt"].color = "#FCA5A5"
-                w["status_badge"].bgcolor = "#7F1D1D"
-                w["btn_clear"].bgcolor = "#1E293B"
-                w["btn_sign"].bgcolor = "#334155"
+                w["status_badge_txt"].color = w["accent_hex"]
+                w["status_badge"].bgcolor = "#26FFFFFF"
+                w["btn_clear"].bgcolor = "#18FFFFFF"
+                w["btn_sign"].bgcolor = "#1E293B"
                 w["btn_sign_txt"].value = "Terkunci"
-                w["btn_sign_ico"].name = ft.Icons.LOCK
+                w["btn_sign_ico"].name = ft.Icons.LOCK_OUTLINE
                 w["ts_lbl"].value = "Terkunci hingga pertandingan selesai"
             elif dec.startswith("SAH"):
                 w["status_badge_txt"].value = "SAH"
-                w["status_badge_txt"].color = "#FFFFFF"
-                w["status_badge"].bgcolor = "#059669"
-                w["btn_clear"].bgcolor = "#7F1D1D"
-                w["btn_sign"].bgcolor = "#059669"
+                w["status_badge_txt"].color = "#10B981"
+                w["status_badge"].bgcolor = "#2610B981"
+                w["btn_clear"].bgcolor = "#18FFFFFF"
+                w["btn_sign"].bgcolor = "#10B981"
                 w["btn_sign_txt"].value = "Sudah Sah"
                 w["btn_sign_ico"].name = ft.Icons.CHECK_CIRCLE
                 w["ts_lbl"].value = f"Disahkan: {ts_val}"
             else:
                 w["status_badge_txt"].value = "BELUM SAH"
-                w["status_badge_txt"].color = "#FDE047"
-                w["status_badge"].bgcolor = "#78350F"
-                w["btn_clear"].bgcolor = "#1E293B"
-                w["btn_sign"].bgcolor = "#0284C7"
+                w["status_badge_txt"].color = "#F59E0B"
+                w["status_badge"].bgcolor = "#26F59E0B"
+                w["btn_clear"].bgcolor = "#18FFFFFF"
+                w["btn_sign"].bgcolor = "#10B981"
                 w["btn_sign_txt"].value = "Sahkan TTD"
                 w["btn_sign_ico"].name = ft.Icons.CHECK
                 w["ts_lbl"].value = "Gores tanda tangan di kotak putih lalu ketuk Sahkan"
@@ -2036,15 +2074,15 @@ def main(page: ft.Page):
                 )
                 ba_archive_col.controls.append(
                     ft.Container(
-                        bgcolor="#0B0F19",
-                        border=border_all(1, "#334155"),
+                        bgcolor="#0B1120",
+                        border=border_all(1, "#26FFFFFF"),
                         border_radius=8,
                         padding=7,
                         content=ft.Row(
                             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                             controls=[
                                 ft.Text(txt, size=10.5, expand=True, color="#E2E8F0"),
-                                make_btn("PDF A4", lambda _, r=rec: send_bridge("export_pdf_a4", r, immediate=True), icon=ft.Icons.PRINT, bgcolor="#10B981", color="#06281E", height=32, font_size=10.5, px=8)[0],
+                                make_btn("PDF A4", lambda _, r=rec: send_bridge("export_pdf_a4", r, immediate=True), icon=ft.Icons.PRINT, bgcolor="#10B981", color="#052E16", height=32, font_size=10.5, px=8)[0],
                             ],
                         ),
                     )
@@ -2087,42 +2125,42 @@ def main(page: ft.Page):
     fullscreen_ba_overlay = ft.Container(
         visible=False,
         expand=True,
-        bgcolor="#060A12",
-        padding=8,
+        bgcolor="#0B1120",
+        padding=10,
         content=ft.Column(
             expand=True,
-            spacing=6,
+            spacing=8,
             controls=[
-                ft.Container(padding=pad(12, 8, 12, 8), border_radius=12, bgcolor="#0F172A", border=border_all(1.5, "#38BDF8"), content=ba_header_host),
+                ft.Container(padding=pad(14, 10, 14, 10), border_radius=14, bgcolor="#111827", border=border_all(1, "#26FFFFFF"), content=ba_header_host),
                 ft.Container(
                     expand=True,
-                    padding=10,
-                    border_radius=12,
-                    bgcolor="#0B111E",
-                    border=border_all(1, "#1E293B"),
+                    padding=14,
+                    border_radius=14,
+                    bgcolor="#111827",
+                    border=border_all(1, "#26FFFFFF"),
                     content=ft.Column(
                         expand=True,
                         spacing=10,
                         scroll=ft.ScrollMode.AUTO,
                         controls=[
-                            ft.Text("1. Catatan Resmi Wasit:", size=12.5, weight=ft.FontWeight.BOLD, color="#FDE047"),
+                            ft.Text("1. Catatan Resmi Wasit:", size=12.5, weight=ft.FontWeight.BOLD, color="#F8FAFC"),
                             ba_preset_row,
                             ba_note_tf,
-                            ft.Divider(height=4, color="#334155"),
-                            ft.Text("2. Pengesahan & Tanda Tangan Digital (Wasit, Tim Merah & Tim Biru):", size=12.5, weight=ft.FontWeight.BOLD, color="#FDE047"),
+                            ft.Divider(height=4, color="#26FFFFFF"),
+                            ft.Text("2. Pengesahan & Tanda Tangan Digital (Wasit, Tim Merah & Tim Biru):", size=12.5, weight=ft.FontWeight.BOLD, color="#F8FAFC"),
                             ttd_lock_banner,
                             sig_cards_host,
-                            ft.Divider(height=4, color="#334155"),
-                            ft.Text("3. Log Pertandingan Terakhir:", size=12, weight=ft.FontWeight.BOLD, color="#38BDF8"),
-                            ft.Container(bgcolor="#060A12", border=border_all(1, "#334155"), border_radius=8, padding=8, content=ba_logs_txt),
-                            ft.Divider(height=4, color="#334155"),
+                            ft.Divider(height=4, color="#26FFFFFF"),
+                            ft.Text("3. Log Pertandingan Terakhir:", size=12, weight=ft.FontWeight.BOLD, color="#F8FAFC"),
+                            ft.Container(bgcolor="#0B1120", border=border_all(1, "#26FFFFFF"), border_radius=10, padding=8, content=ba_logs_txt),
+                            ft.Divider(height=4, color="#26FFFFFF"),
                             ba_archive_hdr,
                             ft.Row(
                                 spacing=6,
                                 controls=[
-                                    make_btn("Backup JSON", ba_export_json, icon=ft.Icons.DOWNLOAD, bgcolor="#1E293B", border_color="#475569", expand=True, height=34, font_size=11)[0],
-                                    make_btn("Import JSON", ba_import_json, icon=ft.Icons.UPLOAD_FILE, bgcolor="#1E293B", border_color="#475569", expand=True, height=34, font_size=11)[0],
-                                    make_btn("Rekap CSV", ba_export_csv, icon=ft.Icons.TABLE_CHART, bgcolor="#1E293B", border_color="#475569", expand=True, height=34, font_size=11)[0],
+                                    make_btn("Backup JSON", ba_export_json, icon=ft.Icons.DOWNLOAD, bgcolor="#18FFFFFF", border_color="#26FFFFFF", expand=True, height=34, font_size=11)[0],
+                                    make_btn("Import JSON", ba_import_json, icon=ft.Icons.UPLOAD_FILE, bgcolor="#18FFFFFF", border_color="#26FFFFFF", expand=True, height=34, font_size=11)[0],
+                                    make_btn("Rekap CSV", ba_export_csv, icon=ft.Icons.TABLE_CHART, bgcolor="#18FFFFFF", border_color="#26FFFFFF", expand=True, height=34, font_size=11)[0],
                                 ],
                             ),
                             ba_archive_col,
@@ -2130,16 +2168,16 @@ def main(page: ft.Page):
                     ),
                 ),
                 ft.Container(
-                    padding=pad(10, 6, 10, 6),
-                    border_radius=12,
-                    bgcolor="#0F172A",
-                    border=border_all(1, "#334155"),
+                    padding=pad(12, 8, 12, 8),
+                    border_radius=14,
+                    bgcolor="#111827",
+                    border=border_all(1, "#26FFFFFF"),
                     content=ft.Row(
                         spacing=8,
                         controls=[
-                            make_btn("Preview", ba_preview, icon=ft.Icons.VISIBILITY, bgcolor="#0284C7", color="#FFFFFF", expand=True, height=40)[0],
-                            make_btn("Cetak PDF A4", ba_export_pdf, icon=ft.Icons.PRINT, bgcolor="#059669", color="#FFFFFF", expand=True, height=40)[0],
-                            make_btn("Simpan & Kembali", close_berita_acara_fullscreen, icon=ft.Icons.CHECK, bgcolor="#10B981", color="#052E16", expand=True, height=40)[0],
+                            make_btn("Preview", ba_preview, icon=ft.Icons.VISIBILITY, bgcolor="#18FFFFFF", color="#F8FAFC", border_color="#26FFFFFF", expand=True, height=40)[0],
+                            make_btn("Cetak PDF A4", ba_export_pdf, icon=ft.Icons.PRINT, bgcolor="#10B981", color="#052E16", expand=True, height=40)[0],
+                            make_btn("Simpan & Kembali", close_berita_acara_fullscreen, icon=ft.Icons.CHECK, bgcolor="#18FFFFFF", color="#10B981", border_color="#26FFFFFF", expand=True, height=40)[0],
                         ],
                     ),
                 ),
@@ -2215,7 +2253,7 @@ def main(page: ft.Page):
             description=f"Yakin nyatakan APOLLO untuk {tname}?\n{tname} langsung dinyatakan menang mutlak 2 set dan pertandingan selesai.",
             confirm_label="Ya, Sah APOLLO",
             on_confirm=lambda: _exec_apollo(team),
-            accent_color="#9333EA",
+            accent_color="#7C3AED",
         )
 
     def _exec_7balak(team: str):
@@ -2269,7 +2307,6 @@ def main(page: ft.Page):
             accent_color="#DC2626",
         )
 
-    # One-Tap Timer: Klik pertama mulai, klik saat berjalan = langsung reset & jalan lagi!
     def one_tap_timer(e=None):
         state["timer_sec"] = state["timer_preset"]
         state["warned_10s"] = False
@@ -2324,7 +2361,7 @@ def main(page: ft.Page):
                 refresh_ui()
 
     # =========================================================================
-    # HEADER: 2 KAPSUL LIQUID GLASS (PENGATURAN | Sanksi, B.Acara, Pasal, Menu)
+    # HEADER: 2 KAPSUL LIQUID GLASS
     # =========================================================================
     domino_left_box, domino_left_dots = make_domino_half(dot_size=5, cell_size=23)
     domino_right_box, domino_right_dots = make_domino_half(dot_size=5, cell_size=23)
@@ -2513,18 +2550,18 @@ def main(page: ft.Page):
     arena_stack = ft.Stack(expand=True, alignment=ft.alignment.center, controls=[cards_host, center_set_pill])
 
     # =========================================================================
-    # BAR BAWAH: LIQUID GLASS LEGA (Pengali 1x/2x/+50 di DALAM Laci Input)
+    # BAR BAWAH & LACI INPUT 4 BARIS RAPI (LIQUID GLASS HARMONIS)
     # =========================================================================
-    x1_pill, x1_txt, _ = make_btn("1x", set_1x, bgcolor="#10B981", color="#052E16", height=32, width=46, font_size=12, radius=999, px=6)
+    x1_pill, x1_txt, _ = make_btn("1x", set_1x, bgcolor="#10B981", color="#052E16", height=32, width=48, font_size=12, radius=999, px=6)
     x2_pill, x2_txt, _ = make_btn("2x Ujung", toggle_2x, bgcolor="transparent", color="#CBD5E1", height=32, px=12, font_size=11.5, radius=999)
     b50_pill, b50_txt, _ = make_btn("+50 Balak", toggle_balak50, bgcolor="transparent", color="#CBD5E1", height=32, px=12, font_size=11.5, radius=999)
 
     mod_capsule = ft.Container(
         padding=pad(4, 3, 4, 3),
         border_radius=999,
-        bgcolor="#B80F172A",
-        border=border_all(1, "#33FFFFFF"),
-        content=ft.Row(spacing=4, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[x1_pill, x2_pill, b50_pill]),
+        bgcolor="#18FFFFFF",
+        border=border_all(1, "#26FFFFFF"),
+        content=ft.Row(spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[x1_pill, x2_pill, b50_pill]),
     )
 
     active_team_dot = ft.Icon(ft.Icons.CIRCLE, size=9, color="#FCA5A5")
@@ -2539,7 +2576,6 @@ def main(page: ft.Page):
         content=ft.Row(spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[active_team_dot, active_team_indicator_txt]),
     )
 
-    # One-Tap Timer (berdiri sendiri di luar kapsul!)
     run_timer_pill, run_timer_txt, run_timer_ico = make_btn(
         "00:30",
         one_tap_timer,
@@ -2572,32 +2608,60 @@ def main(page: ft.Page):
     )
     timer_row = ft.Row(spacing=8, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[run_timer_pill, stop_timer_pill])
 
-    # Undo & Toggle Input
     undo_pill, undo_txt, undo_ico = make_btn("0", do_undo, icon=ft.Icons.UNDO, bgcolor="#B81E293B", color="#E2E8F0", border_color="#40FFFFFF", height=38, font_size=12, icon_size=17, radius=999, px=12, tooltip="Batalkan aksi terakhir")
     capsule_toggle_pill, capsule_toggle_txt, capsule_toggle_ico = make_btn("Input", toggle_capsule, icon=ft.Icons.KEYBOARD_ARROW_UP, bgcolor="#0284C7", color="#FFFFFF", height=38, font_size=12, icon_size=19, radius=999, px=14, tooltip="Buka / Tutup papan input poin")
 
     bottom_header_host = ft.Container()
 
+    # BARIS 1 (Kanan): Aksi Khusus Ronde dalam 1 grup kapsul kaca halus
+    beradu_pill, beradu_lbl, beradu_ico = make_btn("Beradu", open_beradu_dialog, icon=ft.Icons.COMPARE_ARROWS, bgcolor="transparent", color="#38BDF8", height=32, px=12, font_size=11.5, radius=999)
+    btn_7balak, b7_lbl, b7_ico = make_btn("7 Balak", trigger_7balak, icon=ft.Icons.STAR_ROUNDED, bgcolor="transparent", color="#F59E0B", height=32, px=12, font_size=11.5, radius=999)
+    apollo_pill, apollo_lbl, apollo_ico = make_btn("Apollo", trigger_apollo, icon=ft.Icons.BOLT_ROUNDED, bgcolor="transparent", color="#A78BFA", height=32, px=12, font_size=11.5, radius=999)
+
+    special_capsule = ft.Container(
+        padding=pad(4, 3, 4, 3),
+        border_radius=999,
+        bgcolor="#18FFFFFF",
+        border=border_all(1, "#26FFFFFF"),
+        content=ft.Row(spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[beradu_pill, btn_7balak, apollo_pill]),
+    )
+
+    capsule_row_mods = ft.Row(
+        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        wrap=True,
+        controls=[mod_capsule, special_capsule],
+    )
+
+    # BARIS 2: Poin Cepat Utama (+5 s/d +30) — hanya baris ini yang mengikuti warna tim aktif
     quick_pts_list = [5, 10, 15, 20, 25, 30]
     quick_pt_ctrls = []
     for p_val in quick_pts_list:
-        qb, qt, _ = make_btn(f"+{p_val}", lambda _, pv=p_val: apply_points(state["active_team"], pv, f"POIN +{pv}"), bgcolor="#DC2626", color="#FFFFFF", height=40, expand=True, font_size=14, radius=9, px=2)
+        qb, qt, _ = make_btn(f"+{p_val}", lambda _, pv=p_val: apply_points(state["active_team"], pv, f"POIN +{pv}"), bgcolor="#DC2626", color="#FFFFFF", border_color="#33FFFFFF", height=42, expand=True, font_size=15, radius=12, px=2)
         quick_pt_ctrls.append((qb, qt))
+    capsule_row_quick = ft.Row(spacing=8, controls=[qb for qb, _ in quick_pt_ctrls])
 
-    beradu_pill, _, _ = make_btn("Beradu", open_beradu_dialog, icon=ft.Icons.COMPARE_ARROWS, bgcolor="#0284C7", color="#FFFFFF", height=40, px=12, font_size=12, radius=9)
-    apollo_pill, _, _ = make_btn("Apollo", trigger_apollo, icon=ft.Icons.BOLT, bgcolor="#9333EA", color="#FFFFFF", height=40, px=12, font_size=12, radius=9)
-    capsule_row_quick = ft.Row(spacing=6, controls=[*[qb for qb, _ in quick_pt_ctrls], beradu_pill, apollo_pill])
-
+    # BARIS 3: Poin Satuan (+1 s/d +13) ramping & kaca netral
     manual_1_13_ctrls = []
     for m_val in range(1, 14):
-        mb, mt, _ = make_btn(f"+{m_val}", lambda _, mv=m_val: apply_points(state["active_team"], mv, f"POIN +{mv}"), bgcolor="#1E293B", color="#E2E8F0", border_color="#334155", height=35, expand=True, font_size=12, radius=7, px=2)
+        mb, mt, _ = make_btn(f"+{m_val}", lambda _, mv=m_val: apply_points(state["active_team"], mv, f"POIN +{mv}"), bgcolor="#18FFFFFF", color="#E2E8F0", border_color="#26FFFFFF", height=34, expand=True, font_size=12, radius=10, px=2)
         manual_1_13_ctrls.append((mb, mt))
 
-    capsule_row_units_top = ft.Row(spacing=5, controls=[mb for mb, _ in manual_1_13_ctrls])
-    capsule_row_units_bot = ft.Row(spacing=5, visible=False, controls=[])
-    capsule_row_units = ft.Column(spacing=5, tight=True, controls=[capsule_row_units_top, capsule_row_units_bot])
+    capsule_row_units_top = ft.Row(spacing=6, controls=[mb for mb, _ in manual_1_13_ctrls])
+    capsule_row_units_bot = ft.Row(spacing=6, visible=False, controls=[])
+    capsule_row_units = ft.Column(spacing=6, tight=True, controls=[capsule_row_units_top, capsule_row_units_bot])
 
-    typed_pts_tf = ft.TextField(hint_text="Ketik poin...", width=110, height=35, dense=True, text_size=12, content_padding=pad(8, 4, 8, 4), bgcolor="#0F172A", border_color="#38BDF8", keyboard_type=ft.KeyboardType.NUMBER)
+    # BARIS 4: Kapsul Gabung [Ketik poin... | +] (Kiri) & Utilitas Wasit Kaca Netral (Kanan)
+    typed_pts_tf = ft.TextField(
+        hint_text="Ketik poin...",
+        border=ft.InputBorder.NONE,
+        expand=True,
+        dense=True,
+        text_size=12.5,
+        content_padding=pad(12, 6, 8, 6),
+        bgcolor="transparent",
+        keyboard_type=ft.KeyboardType.NUMBER,
+    )
 
     def submit_typed_pts(e=None):
         raw = (typed_pts_tf.value or "").strip()
@@ -2614,23 +2678,26 @@ def main(page: ft.Page):
 
     typed_pts_tf.on_submit = submit_typed_pts
 
-    btn_add_typed, _, _ = make_btn("Tambah", submit_typed_pts, icon=ft.Icons.ADD, bgcolor="#10B981", color="#052E16", height=35, font_size=11.5, px=10)
-    btn_kalk, _, _ = make_btn("Kalkulator", open_kalkulator_dialog, icon=ft.Icons.CALCULATE, bgcolor="#0F3D3E", color="#5EEAD4", expand=True, height=35, font_size=11.5, px=6)
-    btn_7balak, _, _ = make_btn("7 Balak / Seri 7", trigger_7balak, icon=ft.Icons.STAR, bgcolor="#78350F", color="#FDE047", expand=True, height=35, font_size=11.5, px=6)
-    btn_koreksi, _, _ = make_btn("Koreksi", open_koreksi_dialog, icon=ft.Icons.EDIT, bgcolor="#0F766E", color="#FFFFFF", expand=True, height=35, font_size=11.5, px=6)
-    btn_reset_laga, _, _ = make_btn("Reset", reset_match, icon=ft.Icons.REFRESH, bgcolor="#7F1D1D", color="#FCA5A5", expand=True, height=35, font_size=11.5, px=6)
-
-    # Kapsul Pengali sekarang ada DI DALAM laci Input
-    capsule_row_mods = ft.Row(
-        alignment=ft.MainAxisAlignment.START,
-        controls=[mod_capsule],
+    btn_add_typed, _, _ = make_btn("", submit_typed_pts, icon=ft.Icons.ADD, bgcolor="#10B981", color="#052E16", width=40, height=34, icon_size=18, radius=9, px=0, tooltip="Tambah poin manual")
+    manual_capsule = ft.Container(
+        width=210,
+        height=40,
+        padding=pad(2, 2, 3, 2),
+        border_radius=12,
+        bgcolor="#18FFFFFF",
+        border=border_all(1, "#26FFFFFF"),
+        content=ft.Row(spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[typed_pts_tf, btn_add_typed]),
     )
+
+    btn_kalk, kalk_lbl, kalk_ico = make_btn("Kalkulator", open_kalkulator_dialog, icon=ft.Icons.CALCULATE_OUTLINED, bgcolor="#18FFFFFF", color="#E2E8F0", border_color="#26FFFFFF", height=40, font_size=12, px=14, radius=12)
+    btn_koreksi, kor_lbl, kor_ico = make_btn("Koreksi", open_koreksi_dialog, icon=ft.Icons.EDIT_OUTLINED, bgcolor="#18FFFFFF", color="#E2E8F0", border_color="#26FFFFFF", height=40, font_size=12, px=14, radius=12)
+    btn_reset_laga, rst_lbl, rst_ico = make_btn("Reset", reset_match, icon=ft.Icons.REFRESH_ROUNDED, bgcolor="#18FFFFFF", color="#F87171", border_color="#26FFFFFF", height=40, font_size=12, px=14, radius=12)
 
     capsule_row_tools_host = ft.Container()
     capsule_drawer = ft.Container(
         visible=False,
         padding=pad(0, 8, 0, 2),
-        content=ft.Column(spacing=7, tight=True, controls=[capsule_row_mods, capsule_row_quick, capsule_row_units, capsule_row_tools_host]),
+        content=ft.Column(spacing=9, tight=True, controls=[capsule_row_mods, capsule_row_quick, capsule_row_units, capsule_row_tools_host]),
     )
     bottom_deck = ft.Container(
         padding=pad(12, 9, 12, 9),
@@ -2689,7 +2756,6 @@ def main(page: ft.Page):
         pw = getattr(page, "width", None) or 1024
         ph = getattr(page, "height", None) or 768
 
-        # HP Landscape selalu side-by-side (hanya portrait murni jika tinggi > lebar dan sempit)
         is_portrait = (ph > pw) and (pw < 720)
         is_compact_h = ph < 500
         is_narrow_w = pw < 860
@@ -2729,9 +2795,23 @@ def main(page: ft.Page):
         if layout_cache["tools_narrow"] != is_narrow_w:
             layout_cache["tools_narrow"] = is_narrow_w
             if is_narrow_w:
-                capsule_row_tools_host.content = ft.Column(spacing=6, tight=True, controls=[ft.Row(spacing=6, controls=[typed_pts_tf, btn_add_typed, btn_kalk]), ft.Row(spacing=6, controls=[btn_7balak, btn_koreksi, btn_reset_laga])])
+                capsule_row_tools_host.content = ft.Column(
+                    spacing=6,
+                    tight=True,
+                    controls=[
+                        manual_capsule,
+                        ft.Row(spacing=6, controls=[btn_kalk, btn_koreksi, btn_reset_laga]),
+                    ],
+                )
             else:
-                capsule_row_tools_host.content = ft.Row(spacing=6, controls=[typed_pts_tf, btn_add_typed, btn_kalk, btn_7balak, btn_koreksi, btn_reset_laga])
+                capsule_row_tools_host.content = ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        manual_capsule,
+                        ft.Row(spacing=8, tight=True, controls=[btn_kalk, btn_koreksi, btn_reset_laga]),
+                    ],
+                )
 
         layout_key = (is_portrait, state["swap_sides"])
         if layout_cache["key"] != layout_key:
@@ -2785,7 +2865,6 @@ def main(page: ft.Page):
             capsule_row_units_top.controls = [mb for mb, _ in manual_1_13_ctrls]
             capsule_row_units_bot.visible = False
 
-        # Liquid Glass Styling (Siang / Malam)
         glass_bar_bg = "#CCFFFFFF" if day else "#A60B111E"
         glass_bar_bd = "#99CBD5E1" if day else "#33FFFFFF"
         glass_cap_bg = "#B3F1F5F9" if day else "#800F172A"
@@ -2801,6 +2880,24 @@ def main(page: ft.Page):
         hdr_capsule_actions.border = border_all(1, glass_cap_bd)
         mod_capsule.bgcolor = glass_cap_bg
         mod_capsule.border = border_all(1, glass_cap_bd)
+        special_capsule.bgcolor = glass_cap_bg
+        special_capsule.border = border_all(1, glass_cap_bd)
+        manual_capsule.bgcolor = glass_cap_bg
+        manual_capsule.border = border_all(1, glass_cap_bd)
+
+        for ub, ul, ui, ucol in [
+            (btn_kalk, kalk_lbl, kalk_ico, "#0F172A" if day else "#E2E8F0"),
+            (btn_koreksi, kor_lbl, kor_ico, "#0F172A" if day else "#E2E8F0"),
+            (btn_reset_laga, rst_lbl, rst_ico, "#DC2626" if day else "#F87171"),
+        ]:
+            ub.bgcolor = glass_cap_bg
+            ub.border = border_all(1, glass_cap_bd)
+            ul.color = ucol
+            ui.color = ucol
+
+        beradu_lbl.color = "#0F172A" if day else "#F8FAFC"
+        b7_lbl.color = "#0F172A" if day else "#F8FAFC"
+        apollo_lbl.color = "#0F172A" if day else "#F8FAFC"
 
         event_title_lbl.value = "MODE SANTAI — DOMINO 101" if casual else state["event_name"]
         event_title_lbl.color = "#0F172A" if day else "#F8FAFC"
@@ -2841,7 +2938,6 @@ def main(page: ft.Page):
             b_lbl.color = "#0F172A" if day else dark_col
             b_ico.color = b_lbl.color
 
-        # Pill SET tengah ikut efek Liquid Glass
         center_set_pill.bgcolor = "#D9FFFFFF" if day else "#B80F172A"
         center_set_pill.border = border_all(2.2, "#D97706" if day else "#F59E0B")
         center_set_txt.color = "#B45309" if day else "#FDE047"
@@ -2850,7 +2946,6 @@ def main(page: ft.Page):
         bottom_deck.bgcolor = glass_bar_bg
         bottom_deck.border = border_all(1, glass_bar_bd)
 
-        # One-Tap Timer
         sec_now = state["timer_sec"]
         run_timer_txt.value = format_clock(sec_now)
         is_crit_time = sec_now == 0 or (state["timer_running"] and sec_now <= 10)
@@ -2884,11 +2979,10 @@ def main(page: ft.Page):
         undo_txt.value = str(len(state["history"]))
 
         for mb, mt in manual_1_13_ctrls:
-            mb.bgcolor = "#CCF1F5F9" if day else "#991E293B"
-            mb.border = border_all(1, "#CBD5E1" if day else "#33FFFFFF")
+            mb.bgcolor = "#CCF1F5F9" if day else "#801E293B"
+            mb.border = border_all(1, "#CBD5E1" if day else "#26FFFFFF")
             mt.color = "#0F172A" if day else "#E2E8F0"
 
-        typed_pts_tf.bgcolor = "#FFFFFF" if day else "#990F172A"
         typed_pts_tf.color = "#0F172A" if day else "#FFFFFF"
 
         if casual:
@@ -2916,8 +3010,6 @@ def main(page: ft.Page):
 
         team_a_lbl.value = state["team_a"]
         team_b_lbl.value = state["team_b"]
-        team_a_lbl.color = "#FFFFFF"
-        team_b_lbl.color = "#FFFFFF"
 
         if state["match_mode"] == "2V2":
             roster_a_lbl.value = f"{state['player_a1']} & {state['player_a2']}"
@@ -2925,20 +3017,14 @@ def main(page: ft.Page):
         else:
             roster_a_lbl.value = state["player_a1"]
             roster_b_lbl.value = state["player_b1"]
-        roster_a_lbl.color = "#FEE2E2"
-        roster_b_lbl.color = "#DBEAFE"
 
         score_a_lbl.value = str(state["score_a"])
         score_b_lbl.value = str(state["score_b"])
-        score_a_lbl.color = "#FFFFFF"
-        score_b_lbl.color = "#FFFFFF"
 
         rem_a = max(0, 101 - state["score_a"])
         rem_b = max(0, 101 - state["score_b"])
         sisa_a_lbl.value = "Mencapai 101 Poin" if rem_a == 0 else f"Sisa {rem_a} poin lagi"
         sisa_b_lbl.value = "Mencapai 101 Poin" if rem_b == 0 else f"Sisa {rem_b} poin lagi"
-        sisa_a_lbl.color = "#FFFFFF"
-        sisa_b_lbl.color = "#FFFFFF"
 
         pct_a = min(100, int((state["score_a"] / 101) * 100))
         prog_a_fill.visible = pct_a > 0
@@ -2967,10 +3053,10 @@ def main(page: ft.Page):
         inactive_fg = "#334155" if day else "#94A3B8"
         x1_pill.bgcolor = "#10B981" if not state["x2_mode"] else "transparent"
         x1_txt.color = "#052E16" if not state["x2_mode"] else inactive_fg
-        x2_pill.bgcolor = "#F59E0B" if state["x2_mode"] else "transparent"
-        x2_txt.color = "#0F172A" if state["x2_mode"] else inactive_fg
-        b50_pill.bgcolor = "#059669" if state["balak50_mode"] else "transparent"
-        b50_txt.color = "#FFFFFF" if state["balak50_mode"] else inactive_fg
+        x2_pill.bgcolor = "#10B981" if state["x2_mode"] else "transparent"
+        x2_txt.color = "#052E16" if state["x2_mode"] else inactive_fg
+        b50_pill.bgcolor = "#10B981" if state["balak50_mode"] else "transparent"
+        b50_txt.color = "#052E16" if state["balak50_mode"] else inactive_fg
 
         is_open = state["capsule_open"]
         capsule_drawer.visible = is_open
@@ -2980,7 +3066,6 @@ def main(page: ft.Page):
         capsule_toggle_txt.color = "#0F172A" if is_open else "#FFFFFF"
         capsule_toggle_ico.color = capsule_toggle_txt.color
 
-        # Indikator TIM AKTIF ikut efek Liquid Glass
         active_name = state["team_a"] if is_a else state["team_b"]
         short_active = active_name if len(active_name) <= 14 else active_name[:13] + "…"
         active_team_indicator_txt.value = short_active
@@ -2999,7 +3084,6 @@ def main(page: ft.Page):
         page.update()
 
     page.on_resize = lambda _: refresh_ui()
-
     page.add(aurora_backdrop)
 
     add_log("Papan Skor Resmi ORADO Domino 101 siap.")
