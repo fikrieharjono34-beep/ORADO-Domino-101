@@ -2846,6 +2846,7 @@ def main(page: ft.Page):
     main_board_view = ft.Column(
         expand=True,
         spacing=4,
+        horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         controls=[
             top_bar,
             arena_stack,
