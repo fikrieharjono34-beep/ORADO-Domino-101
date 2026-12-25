@@ -446,14 +446,14 @@ def main(page: ft.Page):
         )
         open_dlg(dlg_win)
 
-  def finish_set(
-     winner_team: str,
-     reason_label: str,
-     force_match_win: bool = False,
-     allow_apollo: bool = True,
-     completed_round: int = None,
-     advance_balak: bool = True,
- ):
+    def finish_set(
+        winner_team: str,
+        reason_label: str,
+        force_match_win: bool = False,
+        allow_apollo: bool = True,
+        completed_round: int = None,
+        advance_balak: bool = True,
+    ):
         w_name = state["team_a"] if winner_team == "A" else state["team_b"]
         winner_score = state["score_a"] if winner_team == "A" else state["score_b"]
         loser_score = state["score_b"] if winner_team == "A" else state["score_a"]
@@ -507,15 +507,15 @@ def main(page: ft.Page):
             return
 
        # Lanjut ke Set berikutnya: skor reset 0-0, ronde reset 1; balak bergeser hanya jika bukan pelanggaran
-     state["set_no"] += 1
-     state["round_no"] = 1
-     state["score_a"] = 0
-     state["score_b"] = 0
-     state["x2_mode"] = False
-     state["balak50_mode"] = False
-     state["capsule_open"] = False
-     if advance_balak:
-         state["balak_num"] = (state["balak_num"] + 1) % 7
+        state["set_no"] += 1
+        state["round_no"] = 1
+        state["score_a"] = 0
+        state["score_b"] = 0
+        state["x2_mode"] = False
+        state["balak50_mode"] = False
+        state["capsule_open"] = False
+        if advance_balak:
+            state["balak_num"] = (state["balak_num"] + 1) % 7
          
         trigger_sfx("sfx_big_score", immediate=False)
         trigger_voice(f"menang_set_balak_{state['balak_num']}", immediate=True)
@@ -573,17 +573,17 @@ def main(page: ft.Page):
         add_log(f"{tname} +{pts} poin ({label}{tag_str}) → Skor {state['score_a']} - {state['score_b']}")
 
         if instant_win_set or new_score >= 101:
-         finish_set(
-             team,
-             label if instant_win_set else f"MENCAPAI {new_score} POIN",
-             allow_apollo=allow_apollo,
-             completed_round=completed_round,
-             advance_balak=advance_round,
-         )
-     else:
-         if advance_round:
-             state["balak_num"] = (state["balak_num"] + 1) % 7
-         if pts >= 25:
+            finish_set(
+                team,
+                label if instant_win_set else f"MENCAPAI {new_score} POIN",
+                allow_apollo=allow_apollo,
+                completed_round=completed_round,
+                advance_balak=advance_round,
+            )
+        else:
+            if advance_round:
+                state["balak_num"] = (state["balak_num"] + 1) % 7
+            if pts >= 25:
                 trigger_sfx("sfx_big_score", immediate=False)
                 trigger_voice("skor_besar", immediate=True)
                 trigger_fx("big_score", side)
@@ -929,12 +929,12 @@ def main(page: ft.Page):
             if gain_pts > 0:
                 apply_points(win_t, gain_pts, desc_txt, ignore_modifiers=True)
            else:
-             save_snapshot("BATU BERADU (+0)")
-             state["round_no"] += 1
-             state["balak_num"] = (state["balak_num"] + 1) % 7
-             add_log(f"BATU BERADU: {desc_txt} (+0 poin)")
-             persist_state()
-             refresh_ui()
+                save_snapshot("BATU BERADU (+0)")
+                state["round_no"] += 1
+                state["balak_num"] = (state["balak_num"] + 1) % 7
+                add_log(f"BATU BERADU: {desc_txt} (+0 poin)")
+                persist_state()
+                refresh_ui()
 
         dlg_b = ft.AlertDialog(
             modal=True,
@@ -1230,28 +1230,28 @@ def main(page: ft.Page):
                 trigger_voice("pass_palsu_50", immediate=True)
                 apply_points(beneficiary, 50, f"PASS PALSU +50 ({off_name})", ignore_modifiers=True, advance_round=False)
             elif jenis == "pass_set":
-             save_snapshot(f"Pass Palsu Berat ({off_name})")
-             trigger_voice("pass_palsu_kalah", immediate=True)
-             finish_set(
-                 beneficiary,
-                 f"PASS PALSU BERAT ({off_name})",
-                 allow_apollo=False,
-                 advance_balak=False,
-             )
-             persist_state()
-             refresh_ui()
-         elif jenis == "wo":
-             save_snapshot(f"Walkover ({off_name})")
-             trigger_voice("wo", immediate=True)
-             finish_set(
-                 beneficiary,
-                 f"WALKOVER ({off_name})",
-                 force_match_win=True,
-                 allow_apollo=False,
-                 advance_balak=False,
-             )
-             persist_state()
-             refresh_ui()
+                save_snapshot(f"Pass Palsu Berat ({off_name})")
+                trigger_voice("pass_palsu_kalah", immediate=True)
+                finish_set(
+                    beneficiary,
+                    f"PASS PALSU BERAT ({off_name})",
+                    allow_apollo=False,
+                    advance_balak=False,
+                )
+                persist_state()
+                refresh_ui()
+            elif jenis == "wo":
+                save_snapshot(f"Walkover ({off_name})")
+                trigger_voice("wo", immediate=True)
+                finish_set(
+                    beneficiary,
+                    f"WALKOVER ({off_name})",
+                    force_match_win=True,
+                    allow_apollo=False,
+                    advance_balak=False,
+                )
+                persist_state()
+                refresh_ui()
         def minta_konfirmasi_hukum(jenis: str, label_sanksi: str):
             offender = off_sel["val"]
             off_name = state["team_a"] if offender == "A" else state["team_b"]
