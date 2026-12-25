@@ -2649,7 +2649,7 @@ def main(page: ft.Page):
         content=center_set_txt,
     )
 
-    cards_host = ft.Container(left=0, top=0, right=0, bottom=0)
+    cards_host = ft.Container(expand=True)
 
     arena_stack = ft.Stack(
         expand=True,
@@ -2948,6 +2948,7 @@ def main(page: ft.Page):
                 cards_host.content = ft.Column(
                     expand=True,
                     spacing=8,
+                    horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                     controls=ordered_cards,
                 )
             else:
