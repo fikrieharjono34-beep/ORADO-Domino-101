@@ -2059,7 +2059,7 @@ def main(page: ft.Page):
 
     def select_team(t: str):
         state["active_team"] = t
-        trigger_sfx("click")
+        trigger_sfx("click", immediate=False)
         refresh_ui()
 
     def set_1x(e=None):
@@ -2545,6 +2545,8 @@ def main(page: ft.Page):
         ),
         border=border_all(2.5, "#FFFFFF"),
         on_click=lambda _: select_team("A"),
+        ink=True,
+        tooltip="Ketuk untuk memilih Tim Merah",
         content=ft.Column(
             expand=True,
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -2596,6 +2598,8 @@ def main(page: ft.Page):
         ),
         border=border_all(1.5, "#1E40AF"),
         on_click=lambda _: select_team("B"),
+        ink=True,
+        tooltip="Ketuk untuk memilih Tim Biru",
         content=ft.Column(
             expand=True,
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -2645,16 +2649,14 @@ def main(page: ft.Page):
         content=center_set_txt,
     )
 
-    cards_host = ft.Container(expand=True)
+    cards_host = ft.Container(left=0, top=0, right=0, bottom=0)
 
     arena_stack = ft.Stack(
         expand=True,
+        alignment=ft.alignment.center,
         controls=[
             cards_host,
-            ft.Container(
-                alignment=ft.alignment.center,
-                content=center_set_pill,
-            ),
+            center_set_pill,
         ],
     )
 
