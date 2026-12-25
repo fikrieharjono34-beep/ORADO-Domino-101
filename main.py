@@ -12,7 +12,7 @@ ORADO_PASAL_LIST = [
     ),
     (
         "Pasal 2 — Balak Pembuka Set (0-0 s/d 6-6)",
-        "Setiap set baru memiliki balak pembuka berurutan mulai dari 0-0 hingga 6-6 dan bergeser otomatis setiap pergantian set (bukan setiap ronde).",
+        "Balak pembuka bergeser otomatis setiap pergantian Set (bukan setiap ronde). Pilih manual jika ingin menyesuaikan:",
     ),
     (
         "Pasal 3 — Perhitungan Batu Beradu (Pengadu vs Lawan Kanan & Kiri)",
@@ -446,13 +446,14 @@ def main(page: ft.Page):
         )
         open_dlg(dlg_win)
 
-    def finish_set(
-        winner_team: str,
-        reason_label: str,
-        force_match_win: bool = False,
-        allow_apollo: bool = True,
-        completed_round: int = None,
-    ):
+  def finish_set(
+     winner_team: str,
+     reason_label: str,
+     force_match_win: bool = False,
+     allow_apollo: bool = True,
+     completed_round: int = None,
+     advance_balak: bool = True,
+ ):
         w_name = state["team_a"] if winner_team == "A" else state["team_b"]
         winner_score = state["score_a"] if winner_team == "A" else state["score_b"]
         loser_score = state["score_b"] if winner_team == "A" else state["score_a"]
@@ -505,16 +506,17 @@ def main(page: ft.Page):
             record_match_completion(winner_team, reason_label)
             return
 
-        # Lanjut ke Set berikutnya: skor reset 0-0, ronde reset 1, dan balak pembuka bergeser +1 per SET (bukan per ronde)
-        state["set_no"] += 1
-        state["round_no"] = 1
-        state["score_a"] = 0
-        state["score_b"] = 0
-        state["x2_mode"] = False
-        state["balak50_mode"] = False
-        state["capsule_open"] = False
-        state["balak_num"] = (state["balak_num"] + 1) % 7
-
+       # Lanjut ke Set berikutnya: skor reset 0-0, ronde reset 1; balak bergeser hanya jika bukan pelanggaran
+     state["set_no"] += 1
+     state["round_no"] = 1
+     state["score_a"] = 0
+     state["score_b"] = 0
+     state["x2_mode"] = False
+     state["balak50_mode"] = False
+     state["capsule_open"] = False
+     if advance_balak:
+         state["balak_num"] = (state["balak_num"] + 1) % 7
+         
         trigger_sfx("sfx_big_score", immediate=False)
         trigger_voice(f"menang_set_balak_{state['balak_num']}", immediate=True)
         trigger_lightning(side)
@@ -571,14 +573,17 @@ def main(page: ft.Page):
         add_log(f"{tname} +{pts} poin ({label}{tag_str}) → Skor {state['score_a']} - {state['score_b']}")
 
         if instant_win_set or new_score >= 101:
-            finish_set(
-                team,
-                label if instant_win_set else f"MENCAPAI {new_score} POIN",
-                allow_apollo=allow_apollo,
-                completed_round=completed_round,
-            )
-        else:
-            if pts >= 25:
+         finish_set(
+             team,
+             label if instant_win_set else f"MENCAPAI {new_score} POIN",
+             allow_apollo=allow_apollo,
+             completed_round=completed_round,
+             advance_balak=advance_round,
+         )
+     else:
+         if advance_round:
+             state["balak_num"] = (state["balak_num"] + 1) % 7
+         if pts >= 25:
                 trigger_sfx("sfx_big_score", immediate=False)
                 trigger_voice("skor_besar", immediate=True)
                 trigger_fx("big_score", side)
@@ -923,10 +928,13 @@ def main(page: ft.Page):
             trigger_voice(vkey, immediate=True)
             if gain_pts > 0:
                 apply_points(win_t, gain_pts, desc_txt, ignore_modifiers=True)
-            else:
-                add_log(f"BATU BERADU: {desc_txt} (+0 poin)")
-                persist_state()
-                refresh_ui()
+           else:
+             save_snapshot("BATU BERADU (+0)")
+             state["round_no"] += 1
+             state["balak_num"] = (state["balak_num"] + 1) % 7
+             add_log(f"BATU BERADU: {desc_txt} (+0 poin)")
+             persist_state()
+             refresh_ui()
 
         dlg_b = ft.AlertDialog(
             modal=True,
@@ -1222,18 +1230,28 @@ def main(page: ft.Page):
                 trigger_voice("pass_palsu_50", immediate=True)
                 apply_points(beneficiary, 50, f"PASS PALSU +50 ({off_name})", ignore_modifiers=True, advance_round=False)
             elif jenis == "pass_set":
-                save_snapshot(f"Pass Palsu Berat ({off_name})")
-                trigger_voice("pass_palsu_kalah", immediate=True)
-                finish_set(beneficiary, f"PASS PALSU BERAT ({off_name})", allow_apollo=False)
-                persist_state()
-                refresh_ui()
-            elif jenis == "wo":
-                save_snapshot(f"Walkover ({off_name})")
-                trigger_voice("wo", immediate=True)
-                finish_set(beneficiary, f"WALKOVER ({off_name})", force_match_win=True, allow_apollo=False)
-                persist_state()
-                refresh_ui()
-
+             save_snapshot(f"Pass Palsu Berat ({off_name})")
+             trigger_voice("pass_palsu_kalah", immediate=True)
+             finish_set(
+                 beneficiary,
+                 f"PASS PALSU BERAT ({off_name})",
+                 allow_apollo=False,
+                 advance_balak=False,
+             )
+             persist_state()
+             refresh_ui()
+         elif jenis == "wo":
+             save_snapshot(f"Walkover ({off_name})")
+             trigger_voice("wo", immediate=True)
+             finish_set(
+                 beneficiary,
+                 f"WALKOVER ({off_name})",
+                 force_match_win=True,
+                 allow_apollo=False,
+                 advance_balak=False,
+             )
+             persist_state()
+             refresh_ui()
         def minta_konfirmasi_hukum(jenis: str, label_sanksi: str):
             offender = off_sel["val"]
             off_name = state["team_a"] if offender == "A" else state["team_b"]
@@ -2228,7 +2246,7 @@ def main(page: ft.Page):
     domino_pip_r = ft.Text("0", size=11, weight=ft.FontWeight.W_900, color="#DC2626")
     domino_tile_badge = ft.Container(
         on_click=open_balak_dialog,
-        tooltip="Balak Pembuka Set (bergeser otomatis tiap Set selesai, bukan tiap ronde)",
+        tooltip="Balak Pembuka (bergeser otomatis tiap selesai ronde, tidak berubah saat pelanggaran)",
         bgcolor="#F8FAFC",
         border_radius=4,
         border=border_all(1, "#94A3B8"),
@@ -3006,7 +3024,7 @@ def main(page: ft.Page):
                 )
                 live_status_txt.color = "#059669" if day else "#10B981"
 
-        top_round_lbl.value = f"BALAK SET {state['set_no']}: {b_num}-{b_num}"
+        top_round_lbl.value = f"BALAK R{state['round_no']}: {b_num}-{b_num}"        
         autosave_lbl.value = f"✓ {state['last_saved']}" if (pw < 980 and state["last_saved"]) else (f"✓ Tersimpan {state['last_saved']}" if state["last_saved"] else "✓ Siap")
         autosave_lbl.color = "#0284C7" if day else "#38BDF8"
 
