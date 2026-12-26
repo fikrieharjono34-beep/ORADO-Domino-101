@@ -482,6 +482,35 @@
     };
   }
 
+  function strokesToSvg(strokes) {
+    if (!Array.isArray(strokes) || strokes.length === 0) return "";
+    var paths = [];
+    for (var i = 0; i < strokes.length; i++) {
+      var st = strokes[i];
+      if (!Array.isArray(st) || st.length === 0) continue;
+      var d = "M " + st[0][0] + " " + st[0][1];
+      if (st.length === 1) {
+        d += " L " + (st[0][0] + 0.5) + " " + (st[0][1] + 0.5);
+      } else {
+        for (var j = 1; j < st.length; j++) {
+          d += " L " + st[j][0] + " " + st[j][1];
+        }
+      }
+      paths.push("<path d='" + d + "' fill='none' stroke='#0F172A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/>");
+    }
+    if (paths.length === 0) return "";
+    return "<svg viewBox='0 0 300 135' style='height:58px;max-width:170px;display:block;margin:2px auto;'>" + paths.join("") + "</svg>";
+  }
+
+  function renderSigHtml(dataImg, strokeArr) {
+    if (dataImg) {
+      return "<img src='" + dataImg + "' style='height:58px;max-width:170px;object-fit:contain;display:block;margin:2px auto;'/>";
+    }
+    var svg = strokesToSvg(strokeArr);
+    if (svg) return svg;
+    return "<div style='height:58px;'></div>";
+  }
+
   function exportPdfA4(d) {
     var w = window.open("", "_blank");
     if (!w) return;
@@ -491,31 +520,29 @@
       return "<li style='margin-bottom:4px;'>" + s + "</li>";
     }).join("") || "<li>Belum ada set selesai</li>";
 
-    var logsHtml = (d.logs || []).map(function (l, idx) {
+    var filteredLogs = (d.logs || []).filter(function (l) {
+      return String(l || "").indexOf("Papan Skor Resmi ORADO Domino 101 siap.") === -1;
+    });
+    var logsHtml = filteredLogs.map(function (l, idx) {
       var bg = idx % 2 === 0 ? "#FFFFFF" : "#F8FAFC";
       return "<div style='padding:4px 8px;background:" + bg + ";border-bottom:1px solid #E2E8F0;line-height:1.55;'>" + l + "</div>";
     }).join("") || "<div style='padding:6px 8px;'>-</div>";
 
-    var sigRefImg = (d.sig_ref || state.sigs.ref)
-      ? "<img src='" + (d.sig_ref || state.sigs.ref) + "' style='height:54px;max-width:160px;object-fit:contain;display:block;margin:4px auto;'/>"
-      : "<div style='height:54px;'></div>";
-    var sigRedImg = (d.sig_red || state.sigs.red)
-      ? "<img src='" + (d.sig_red || state.sigs.red) + "' style='height:54px;max-width:160px;object-fit:contain;display:block;margin:4px auto;'/>"
-      : "<div style='height:54px;'></div>";
-    var sigBlueImg = (d.sig_blue || state.sigs.blue)
-      ? "<img src='" + (d.sig_blue || state.sigs.blue) + "' style='height:54px;max-width:160px;object-fit:contain;display:block;margin:4px auto;'/>"
-      : "<div style='height:54px;'></div>";
+    var sigStrokes = d.sig_strokes || {};
+    var sigRefImg = renderSigHtml(d.sig_ref || state.sigs.ref, sigStrokes.ref);
+    var sigRedImg = renderSigHtml(d.sig_red || state.sigs.red, sigStrokes.red);
+    var sigBlueImg = renderSigHtml(d.sig_blue || state.sigs.blue, sigStrokes.blue);
 
     var tsRef = d.ref_ts || state.sigTs || "";
     var tsRed = d.red_ts || state.sigTs || "";
     var tsBlue = d.blue_ts || state.sigTs || "";
 
     w.document.write(
-      "<!doctype html><html><head><meta charset='utf-8'><title>Berita Acara ORADO</title>" +
+      "<!doctype html><html><head><meta charset='utf-8'><title></title>" +
       "<style>" +
-      "@page{size:A4;margin:14mm 14mm 16mm 14mm;}" +
-      "body{font-family:Arial,sans-serif;color:#111;font-size:12px;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
-      ".watermark{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:320px;opacity:0.08;pointer-events:none;z-index:-1;}" +
+      "@page{size:A4;margin:0;}" +
+      "body{font-family:Arial,sans-serif;color:#111;font-size:12px;margin:0;padding:14mm 14mm 16mm 14mm;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
+      ".watermark{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:340px;opacity:0.08;pointer-events:none;z-index:-1;}" +
       ".hdr{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px;}" +
       ".hdr img{width:54px;height:54px;object-fit:contain;}" +
       ".hdr-txt{text-align:center;}" +
