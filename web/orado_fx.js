@@ -492,11 +492,16 @@
   function exportPdfA4(d) {
     var w = window.open("", "_blank");
     if (!w) return;
-    // Ubah "icon.png" jika nama file logo di repo kamu berbeda
     var logoUrl = new URL("icon.png", window.location.href).href;
 
-    var setsHtml = (d.set_summary || []).map(function (s) { return "<li>" + s + "</li>"; }).join("") || "<li>Belum ada set selesai</li>";
-    var logsHtml = (d.logs || []).map(function (l) { return "<div>" + l + "</div>"; }).join("") || "<div>-</div>";
+    var setsHtml = (d.set_summary || []).map(function (s) {
+      return "<li style='margin-bottom:4px;'>" + s + "</li>";
+    }).join("") || "<li>Belum ada set selesai</li>";
+
+    var logsHtml = (d.logs || []).map(function (l, idx) {
+      var bg = idx % 2 === 0 ? "#FFFFFF" : "#F8FAFC";
+      return "<div style='padding:4px 8px;background:" + bg + ";border-bottom:1px solid #E2E8F0;line-height:1.55;'>" + l + "</div>";
+    }).join("") || "<div style='padding:6px 8px;'>-</div>";
 
     var sigRefImg = (d.sig_ref || state.sigs.ref)
       ? "<img src='" + (d.sig_ref || state.sigs.ref) + "' style='height:54px;max-width:160px;object-fit:contain;display:block;margin:4px auto;'/>"
@@ -515,16 +520,20 @@
     w.document.write(
       "<!doctype html><html><head><meta charset='utf-8'><title>Berita Acara ORADO</title>" +
       "<style>" +
-      "@page{size:A4;margin:14mm}" +
+      "@page{size:A4;margin:14mm 14mm 16mm 14mm;}" +
       "body{font-family:Arial,sans-serif;color:#111;font-size:12px;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
       ".watermark{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:320px;opacity:0.08;pointer-events:none;z-index:-1;}" +
-      ".hdr{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px;}" +
+      ".hdr{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px;}" +
       ".hdr img{width:54px;height:54px;object-fit:contain;}" +
       ".hdr-txt{text-align:center;}" +
       "h2{margin:0 0 3px;font-size:16px}p.sub{margin:0;color:#444;font-size:11.5px}" +
-      "table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #333;padding:6px 8px;text-align:left}" +
-      ".signs{display:flex;justify-content:space-between;margin-top:18px;text-align:center}.signs div{width:31%;font-size:11px}" +
-      ".logs{border:1px solid #999;padding:8px;font-family:monospace;font-size:10.5px;max-height:210px;overflow:hidden}" +
+      "table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #333;padding:6px 8px;text-align:left;vertical-align:top;}" +
+      ".sec-title{display:block;margin-top:14px;margin-bottom:6px;font-size:12.5px;}" +
+      ".logs{border:1px solid #94A3B8;border-radius:6px;font-family:monospace;font-size:10.5px;overflow:visible;page-break-inside:auto;}" +
+      ".signs{display:flex;justify-content:space-between;margin-top:26px;text-align:center;page-break-inside:avoid;}" +
+      ".signs div.col{width:31%;font-size:11px;}" +
+      ".sig-line{border-top:1px solid #334155;margin:6px 10px 4px;padding-top:4px;}" +
+      ".doc-footer{margin-top:22px;padding-top:8px;border-top:1px dashed #94A3B8;text-align:center;font-size:9.5px;color:#64748B;}" +
       "</style></head><body>" +
       "<img class='watermark' src='" + logoUrl + "' onerror=\"this.style.display='none'\"/>" +
       "<div class='hdr'>" +
@@ -537,13 +546,14 @@
       "<tr><th>Tim Biru</th><td><b>" + d.team_b + "</b> (" + d.player_b1 + (d.match_mode === "2V2" ? " & " + d.player_b2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_b + "</b> | Poin " + d.score_b + "</td></tr>" +
       "<tr><th>Status Laga</th><td colspan='3'><b>" + d.status_label + "</b></td></tr>" +
       "<tr><th>Catatan Wasit</th><td colspan='3'>" + (d.ref_note || "-") + "</td></tr></table>" +
-      "<b>Rekap Per Set:</b><ul>" + setsHtml + "</ul>" +
-      "<b>Log Pertandingan:</b><div class='logs'>" + logsHtml + "</div>" +
+      "<b class='sec-title'>Rekap Per Set:</b><ul style='margin-top:4px;margin-bottom:8px;padding-left:20px;'>" + setsHtml + "</ul>" +
+      "<b class='sec-title'>Log Pertandingan:</b><div class='logs'>" + logsHtml + "</div>" +
       "<div class='signs'>" +
-      "<div>Wasit Utama (ID: " + (d.ref_id || "-") + ")" + sigRefImg + "<b>" + d.ref_name + "</b><br>[" + d.ref_dec + "]" + (tsRef ? "<br><small>" + tsRef + "</small>" : "") + "</div>" +
-      "<div>Kapten Merah" + sigRedImg + "<b>" + d.red_name + "</b><br>[" + d.red_dec + "]" + (tsRed ? "<br><small>" + tsRed + "</small>" : "") + "</div>" +
-      "<div>Kapten Biru" + sigBlueImg + "<b>" + d.blue_name + "</b><br>[" + d.blue_dec + "]" + (tsBlue ? "<br><small>" + tsBlue + "</small>" : "") + "</div>" +
+      "<div class='col'>Wasit Utama (ID: " + (d.ref_id || "-") + ")" + sigRefImg + "<div class='sig-line'><b>" + d.ref_name + "</b><br>[" + d.ref_dec + "]" + (tsRef ? "<br><small>" + tsRef + "</small>" : "") + "</div></div>" +
+      "<div class='col'>Kapten Merah" + sigRedImg + "<div class='sig-line'><b>" + d.red_name + "</b><br>[" + d.red_dec + "]" + (tsRed ? "<br><small>" + tsRed + "</small>" : "") + "</div></div>" +
+      "<div class='col'>Kapten Biru" + sigBlueImg + "<div class='sig-line'><b>" + d.blue_name + "</b><br>[" + d.blue_dec + "]" + (tsBlue ? "<br><small>" + tsBlue + "</small>" : "") + "</div></div>" +
       "</div>" +
+      "<div class='doc-footer'>Dokumen ini sah dan dihasilkan secara otomatis oleh Sistem Skor ORADO Domino 101</div>" +
       "<script>" +
       "window.onload=function(){" +
       "var imgs=Array.from(document.images);" +
@@ -662,21 +672,6 @@
       window.speechSynthesis.getVoices();
     };
   }
-
-  var btn = document.createElement("button");
-  btn.id = "orado-sound-unlock";
-  btn.innerHTML = "🔊 Aktifkan Suara HP";
-  btn.style.cssText = "position:fixed;bottom:54px;right:12px;z-index:9999;background:#1E293B;color:#FDE047;border:1.5px solid #F59E0B;border-radius:999px;padding:7px 14px;font-weight:800;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.55);";
-  btn.onclick = function () {
-    ensureAudio(function () {
-      playSfx("sfx_big_score");
-    }, true);
-    unlockSpeech(true);
-    setTimeout(function () {
-      speakVoice("skor_besar");
-    }, 80);
-  };
-  document.body.appendChild(btn);
 
   function onMobileUserGesture() {
     ensureAudio(null, true);
