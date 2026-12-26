@@ -2948,11 +2948,11 @@ def main(page: ft.Page):
         pw = getattr(page, "width", None) or 1024
         ph = getattr(page, "height", None) or 768
 
-        is_portrait = (ph > pw) and (pw < 720)
+        is_portrait = ph > pw
         is_compact_h = ph < 500
         is_narrow_w = pw < 860
-        is_top_stacked = pw < 1050
-        is_bottom_stacked = pw < 620
+        is_top_stacked = (pw < 1050) and not is_compact_h
+        is_bottom_stacked = (pw < 620) and not is_compact_h
 
         ordered_cards = [panel_b, panel_a] if state["swap_sides"] else [panel_a, panel_b]
         swap_pill.visible = not is_portrait
@@ -3014,9 +3014,16 @@ def main(page: ft.Page):
                 cards_host.content = ft.Row(expand=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.STRETCH, controls=ordered_cards)
 
         if is_compact_h:
-            card_pad = 8
-            team_sz, roster_sz, score_sz, sisa_sz, set_b_sz, c_set_sz = 16, 11, 58, 10.5, 11, 12
-            sisa_pad = pad(12, 3, 12, 3)
+            card_pad = 6
+            team_sz, roster_sz, score_sz, sisa_sz, set_b_sz, c_set_sz = 14, 10, 48, 9.5, 10, 11
+            sisa_pad = pad(10, 2, 10, 2)
+            top_bar.padding = pad(8, 4, 8, 4)
+            bottom_deck.padding = pad(8, 4, 8, 4)
+            balak_center_pill.visible = False
+        else:
+            top_bar.padding = pad(12, 8, 12, 8)
+            bottom_deck.padding = pad(12, 9, 12, 9)
+            balak_center_pill.visible = True
         elif is_portrait:
             card_pad = 12
             team_sz, roster_sz = 20, 12
