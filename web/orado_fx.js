@@ -492,6 +492,9 @@
   function exportPdfA4(d) {
     var w = window.open("", "_blank");
     if (!w) return;
+    // Ubah "icon.png" jika nama file logo di repo kamu berbeda
+    var logoUrl = new URL("icon.png", window.location.href).href;
+
     var setsHtml = (d.set_summary || []).map(function (s) { return "<li>" + s + "</li>"; }).join("") || "<li>Belum ada set selesai</li>";
     var logsHtml = (d.logs || []).map(function (l) { return "<div>" + l + "</div>"; }).join("") || "<div>-</div>";
 
@@ -511,12 +514,24 @@
 
     w.document.write(
       "<!doctype html><html><head><meta charset='utf-8'><title>Berita Acara ORADO</title>" +
-      "<style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:12px}" +
-      "h2{margin:0 0 4px;text-align:center}p.sub{margin:0 0 12px;text-align:center;color:#444}" +
+      "<style>" +
+      "@page{size:A4;margin:14mm}" +
+      "body{font-family:Arial,sans-serif;color:#111;font-size:12px;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
+      ".watermark{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:320px;opacity:0.08;pointer-events:none;z-index:-1;}" +
+      ".hdr{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px;}" +
+      ".hdr img{width:54px;height:54px;object-fit:contain;}" +
+      ".hdr-txt{text-align:center;}" +
+      "h2{margin:0 0 3px;font-size:16px}p.sub{margin:0;color:#444;font-size:11.5px}" +
       "table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #333;padding:6px 8px;text-align:left}" +
       ".signs{display:flex;justify-content:space-between;margin-top:18px;text-align:center}.signs div{width:31%;font-size:11px}" +
-      ".logs{border:1px solid #999;padding:8px;font-family:monospace;font-size:10.5px;max-height:210px;overflow:hidden}</style></head><body>" +
-      "<h2>ORGANISASI DOMINO INDONESIA (ORADO)</h2><p class='sub'>BERITA ACARA HASIL PERTANDINGAN RESMI • " + (d.event_name || "") + "</p>" +
+      ".logs{border:1px solid #999;padding:8px;font-family:monospace;font-size:10.5px;max-height:210px;overflow:hidden}" +
+      "</style></head><body>" +
+      "<img class='watermark' src='" + logoUrl + "' onerror=\"this.style.display='none'\"/>" +
+      "<div class='hdr'>" +
+      "<img src='" + logoUrl + "' onerror=\"this.style.display='none'\"/>" +
+      "<div class='hdr-txt'><h2>ORGANISASI DOMINO INDONESIA (ORADO)</h2>" +
+      "<p class='sub'>BERITA ACARA HASIL PERTANDINGAN RESMI • " + (d.event_name || "") + "</p></div>" +
+      "</div>" +
       "<table><tr><th>Lokasi / Meja</th><td>" + (d.venue_name || "-") + " • " + d.table_no + " • " + d.stage_name + " (" + d.match_mode + " • " + d.format + ")</td><th>Waktu Cetak</th><td>" + d.timestamp + "</td></tr>" +
       "<tr><th>Tim Merah</th><td><b>" + d.team_a + "</b> (" + d.player_a1 + (d.match_mode === "2V2" ? " & " + d.player_a2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_a + "</b> | Poin " + d.score_a + "</td></tr>" +
       "<tr><th>Tim Biru</th><td><b>" + d.team_b + "</b> (" + d.player_b1 + (d.match_mode === "2V2" ? " & " + d.player_b2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_b + "</b> | Poin " + d.score_b + "</td></tr>" +
@@ -529,7 +544,13 @@
       "<div>Kapten Merah" + sigRedImg + "<b>" + d.red_name + "</b><br>[" + d.red_dec + "]" + (tsRed ? "<br><small>" + tsRed + "</small>" : "") + "</div>" +
       "<div>Kapten Biru" + sigBlueImg + "<b>" + d.blue_name + "</b><br>[" + d.blue_dec + "]" + (tsBlue ? "<br><small>" + tsBlue + "</small>" : "") + "</div>" +
       "</div>" +
-      "<script>window.onload=function(){window.print();};</script></body></html>"
+      "<script>" +
+      "window.onload=function(){" +
+      "var imgs=Array.from(document.images);" +
+      "Promise.all(imgs.map(function(img){return img.complete?Promise.resolve():new Promise(function(r){img.onload=r;img.onerror=r;});}))" +
+      ".then(function(){setTimeout(function(){window.print();},250);});" +
+      "};" +
+      "<\/script></body></html>"
     );
     w.document.close();
   }
