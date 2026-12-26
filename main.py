@@ -87,6 +87,7 @@ def main(page: ft.Page):
         "warned_10s": False,
         "sound_on": True,
         "daylight": False,
+        "spectator_mode": False,
         "casual_wins_a": 0,
         "casual_wins_b": 0,
         "ref_name": "WASIT UTAMA",
@@ -1570,7 +1571,6 @@ def main(page: ft.Page):
         cap_row = ft.Row([red_tf, blue_tf], spacing=6)
 
         def sync_setup():
-            # Satu warna aksen utama tenang (#10B981) untuk tombol aktif agar tidak tabrakan
             is_cas_sel = prof_sel["val"] == "casual"
             btn_off.bgcolor = "#10B981" if not is_cas_sel else "#18FFFFFF"
             lbl_off.color = "#052E16" if not is_cas_sel else "#CBD5E1"
@@ -1843,7 +1843,6 @@ def main(page: ft.Page):
             content=status_badge_txt,
         )
 
-        # --- Pertanyaan Persetujuan + Input Alasan ---
         agree_sel = {"val": "SETUJU"}
         btn_setuju, lbl_setuju, _ = make_btn(
             "Setuju",
@@ -1906,7 +1905,6 @@ def main(page: ft.Page):
             ],
         )
 
-        # --- KANVAS TTD PASTI JALAN (HP & DESKTOP) ---
         canvas_ctrl = cv.Canvas(shapes=[], width=300, height=135)
 
         def on_pan_start(e: ft.DragStartEvent):
@@ -2489,6 +2487,13 @@ def main(page: ft.Page):
         persist_state()
         refresh_ui()
 
+    def toggle_spectator_mode(e=None):
+        state["spectator_mode"] = not state.get("spectator_mode", False)
+        if state["spectator_mode"]:
+            state["capsule_open"] = False
+        trigger_sfx("click")
+        refresh_ui()
+
     async def timer_worker():
         while True:
             await asyncio.sleep(1.0)
@@ -2553,6 +2558,7 @@ def main(page: ft.Page):
         content=ft.Row(spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[ft.Icon(ft.Icons.LOCAL_CAFE, size=14, color="#F59E0B"), casual_session_txt, casual_reset_pill]),
     )
 
+    spec_pill, spec_lbl, spec_ico = make_btn("Penonton", toggle_spectator_mode, icon=ft.Icons.VISIBILITY, bgcolor="transparent", color="#CBD5E1", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
     swap_pill, swap_lbl, swap_ico = make_btn("Tukar", toggle_swap_sides, icon=ft.Icons.SWAP_HORIZ, bgcolor="transparent", color="#E2E8F0", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
     sound_pill, sound_lbl, sound_ico = make_btn("Suara", toggle_sound, icon=ft.Icons.VOLUME_UP, bgcolor="#10B981", color="#052E16", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
     theme_pill, theme_lbl, theme_ico = make_btn("Siang", toggle_theme, icon=ft.Icons.LIGHT_MODE, bgcolor="transparent", color="#FDE047", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
@@ -2562,7 +2568,7 @@ def main(page: ft.Page):
         border_radius=999,
         bgcolor="#33FFFFFF",
         border=border_all(1, "#40FFFFFF"),
-        content=ft.Row(spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[swap_pill, sound_pill, theme_pill]),
+        content=ft.Row(spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[spec_pill, swap_pill, sound_pill, theme_pill]),
     )
 
     sanksi_pill, sanksi_lbl, sanksi_ico = make_btn("Sanksi", open_pelanggaran_dialog, icon=ft.Icons.GAVEL, bgcolor="transparent", color="#93C5FD", height=32, font_size=11.5, icon_size=15, radius=999, px=10)
@@ -2632,13 +2638,13 @@ def main(page: ft.Page):
     team_a_lbl = ft.Text("TIM MERAH", size=24, weight=ft.FontWeight.W_900, color="#FFFFFF", text_align=ft.TextAlign.CENTER)
     roster_a_lbl = ft.Text("Pemain M1 & Pemain M2", size=13, weight=ft.FontWeight.BOLD, color="#FEE2E2", text_align=ft.TextAlign.CENTER)
     score_a_lbl = ft.Text("0", size=135, weight=ft.FontWeight.W_900, color="#FFFFFF")
-    sisa_a_lbl = ft.Text("Sisa 101 poin lagi", size=13, weight=ft.FontWeight.BOLD, color="#FFFFFF")
+    sisa_a_lbl = ft.Text("Target 101 · Sisa 101", size=13, weight=ft.FontWeight.BOLD, color="#FFFFFF")
     sisa_a_box = ft.Container(content=sisa_a_lbl, bgcolor="#5C1318", border=border_all(1.5, "#FCA5A5"), padding=pad(18, 6, 18, 6), border_radius=14)
 
     team_b_lbl = ft.Text("TIM BIRU", size=24, weight=ft.FontWeight.W_900, color="#FFFFFF", text_align=ft.TextAlign.CENTER)
     roster_b_lbl = ft.Text("Pemain B1 & Pemain B2", size=13, weight=ft.FontWeight.BOLD, color="#DBEAFE", text_align=ft.TextAlign.CENTER)
     score_b_lbl = ft.Text("0", size=135, weight=ft.FontWeight.W_900, color="#FFFFFF")
-    sisa_b_lbl = ft.Text("Sisa 101 poin lagi", size=13, weight=ft.FontWeight.BOLD, color="#FFFFFF")
+    sisa_b_lbl = ft.Text("Target 101 · Sisa 101", size=13, weight=ft.FontWeight.BOLD, color="#FFFFFF")
     sisa_b_box = ft.Container(content=sisa_b_lbl, bgcolor="#172A56", border=border_all(1.5, "#93C5FD"), padding=pad(18, 6, 18, 6), border_radius=14)
 
     prog_a_fill = ft.Container(height=10, bgcolor="#FFFFFF", border_radius=5, expand=1, visible=False)
@@ -2653,13 +2659,13 @@ def main(page: ft.Page):
         padding=14,
         border_radius=18,
         gradient=ft.LinearGradient(begin=ft.alignment.top_left, end=ft.alignment.bottom_right, colors=["#DC2626", "#991B1B", "#450A0A"]),
-        border=border_all(3.5, "#FFFFFF"),
+        border=border_all(2.5, "#FFFFFF"),
         content=ft.Column(
             expand=True,
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
-                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[ft.Row(spacing=6, controls=[ft.Container(content=set_badge_a_txt, bgcolor="#7F1D1D", border=border_all(1.5, "#FCA5A5"), padding=pad(11, 4, 11, 4), border_radius=10), crit_badge_a]), aktif_badge_a]),
+                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[ft.Row(spacing=6, controls=[crit_badge_a]), aktif_badge_a]),
                 ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=2, tight=True, controls=[team_a_lbl, roster_a_lbl, score_a_lbl, sisa_a_box]),
                 prog_a_track,
             ],
@@ -2670,13 +2676,13 @@ def main(page: ft.Page):
         padding=14,
         border_radius=18,
         gradient=ft.LinearGradient(begin=ft.alignment.top_left, end=ft.alignment.bottom_right, colors=["#2563EB", "#1E3A8A", "#0F172A"]),
-        border=border_all(1.5, "#1E40AF"),
+        border=border_all(1, "#1E40AF"),
         content=ft.Column(
             expand=True,
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
-                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[ft.Row(spacing=6, controls=[ft.Container(content=set_badge_b_txt, bgcolor="#1E3A8A", border=border_all(1.5, "#93C5FD"), padding=pad(11, 4, 11, 4), border_radius=10), crit_badge_b]), aktif_badge_b]),
+                ft.Row(alignment=ft.MainAxisAlignment.SPACE_BETWEEN, controls=[ft.Row(spacing=6, controls=[crit_badge_b]), aktif_badge_b]),
                 ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=2, tight=True, controls=[team_b_lbl, roster_b_lbl, score_b_lbl, sisa_b_box]),
                 prog_b_track,
             ],
@@ -2690,14 +2696,30 @@ def main(page: ft.Page):
     center_set_txt = ft.Text("SET 0 - 0", size=15, weight=ft.FontWeight.W_900, color="#FDE047")
     center_set_pill = ft.Container(
         bgcolor="#CC0F172A",
-        border=border_all(2, "#F59E0B"),
+        border=border_all(1.8, "#F59E0B"),
         border_radius=999,
         padding=pad(18, 8, 18, 8),
         content=ft.Row(spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[center_set_ico, center_set_txt]),
     )
+    balak_center_txt = ft.Text("BALAK R1: 0-0", size=10.5, weight=ft.FontWeight.W_800, color="#E2E8F0")
+    balak_center_pill = ft.Container(
+        bgcolor="#B80F172A",
+        border=border_all(1, "#33FFFFFF"),
+        border_radius=999,
+        padding=pad(10, 3, 10, 3),
+        on_click=open_balak_dialog,
+        ink=True,
+        content=balak_center_txt,
+    )
+    center_stack = ft.Column(
+        tight=True,
+        spacing=4,
+        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        controls=[center_set_pill, balak_center_pill],
+    )
 
     cards_host = ft.Container(expand=True)
-    arena_stack = ft.Stack(expand=True, alignment=ft.alignment.center, controls=[cards_host, center_set_pill])
+    arena_stack = ft.Stack(expand=True, alignment=ft.alignment.center, controls=[cards_host, center_stack])
 
     # =========================================================================
     # BAR BAWAH & LACI INPUT 4 BARIS RAPI (LIQUID GLASS HARMONIS)
@@ -2763,7 +2785,6 @@ def main(page: ft.Page):
 
     bottom_header_host = ft.Container()
 
-    # BARIS 1 (Kanan): Aksi Khusus Ronde dalam 1 grup kapsul kaca halus
     beradu_pill, beradu_lbl, beradu_ico = make_btn("Beradu", open_beradu_dialog, icon=ft.Icons.COMPARE_ARROWS, bgcolor="transparent", color="#38BDF8", height=32, px=12, font_size=11.5, radius=999)
     btn_7balak, b7_lbl, b7_ico = make_btn("7 Balak", trigger_7balak, icon=ft.Icons.STAR_ROUNDED, bgcolor="transparent", color="#F59E0B", height=32, px=12, font_size=11.5, radius=999)
     apollo_pill, apollo_lbl, apollo_ico = make_btn("Apollo", trigger_apollo, icon=ft.Icons.BOLT_ROUNDED, bgcolor="transparent", color="#A78BFA", height=32, px=12, font_size=11.5, radius=999)
@@ -2783,7 +2804,6 @@ def main(page: ft.Page):
         controls=[mod_capsule, special_capsule],
     )
 
-    # BARIS 2: Poin Cepat Utama (+5 s/d +30) — hanya baris ini yang mengikuti warna tim aktif
     quick_pts_list = [5, 10, 15, 20, 25, 30]
     quick_pt_ctrls = []
     for p_val in quick_pts_list:
@@ -2791,7 +2811,6 @@ def main(page: ft.Page):
         quick_pt_ctrls.append((qb, qt))
     capsule_row_quick = ft.Row(spacing=8, controls=[qb for qb, _ in quick_pt_ctrls])
 
-    # BARIS 3: Poin Satuan (+1 s/d +13) ramping & kaca netral
     manual_1_13_ctrls = []
     for m_val in range(1, 14):
         mb, mt, _ = make_btn(f"+{m_val}", lambda _, mv=m_val: apply_points(state["active_team"], mv, f"POIN +{mv}"), bgcolor="#18FFFFFF", color="#E2E8F0", border_color="#26FFFFFF", height=34, expand=True, font_size=12, radius=10, px=2)
@@ -2801,7 +2820,6 @@ def main(page: ft.Page):
     capsule_row_units_bot = ft.Row(spacing=6, visible=False, controls=[])
     capsule_row_units = ft.Column(spacing=6, tight=True, controls=[capsule_row_units_top, capsule_row_units_bot])
 
-    # BARIS 4: Kapsul Gabung [Ketik poin... | +] (Kiri) & Utilitas Wasit Kaca Netral (Kanan)
     typed_pts_tf = ft.TextField(
         hint_text="Ketik poin...",
         border=ft.InputBorder.NONE,
@@ -2876,9 +2894,9 @@ def main(page: ft.Page):
             aurora_backdrop.gradient = ft.LinearGradient(
                 begin=ft.alignment.top_left,
                 end=ft.alignment.bottom_right,
-                colors=["#F8FAFC", "#E0F2FE", "#EDE9FE"],
+                colors=["#E2E8F0", "#CBD5E1"],
             )
-            page.bgcolor = "#F1F5F9"
+            page.bgcolor = "#CBD5E1"
         else:
             aurora_backdrop.gradient = ft.LinearGradient(
                 begin=ft.alignment.top_left,
@@ -2899,6 +2917,14 @@ def main(page: ft.Page):
         fullscreen_ba_overlay.visible = False
 
         casual = is_casual()
+        is_spec = state.get("spectator_mode", False)
+        hdr_capsule_actions.visible = not is_spec
+        bottom_deck.visible = not is_spec
+        spec_lbl.value = "Operator" if is_spec else "Penonton"
+        spec_ico.name = ft.Icons.EDIT if is_spec else ft.Icons.VISIBILITY
+        spec_lbl.color = "#0F172A" if day else ("#38BDF8" if is_spec else "#CBD5E1")
+        spec_ico.color = spec_lbl.color
+
         b_num = state["balak_num"]
         set_domino_half(domino_left_dots, b_num)
         set_domino_half(domino_right_dots, b_num)
@@ -3015,10 +3041,10 @@ def main(page: ft.Page):
             capsule_row_units_top.controls = [mb for mb, _ in manual_1_13_ctrls]
             capsule_row_units_bot.visible = False
 
-        glass_bar_bg = "#CCFFFFFF" if day else "#A60B111E"
-        glass_bar_bd = "#99CBD5E1" if day else "#33FFFFFF"
-        glass_cap_bg = "#B3F1F5F9" if day else "#800F172A"
-        glass_cap_bd = "#9994A3B8" if day else "#38FFFFFF"
+        glass_bar_bg = "#D9F1F5F9" if day else "#A60B111E"
+        glass_bar_bd = "#94A3B8" if day else "#33FFFFFF"
+        glass_cap_bg = "#E2E8F0" if day else "#800F172A"
+        glass_cap_bd = "#94A3B8" if day else "#38FFFFFF"
 
         top_bar.bgcolor = glass_bar_bg
         top_bar.border = border_all(1, glass_bar_bd)
@@ -3088,10 +3114,14 @@ def main(page: ft.Page):
             b_lbl.color = "#0F172A" if day else dark_col
             b_ico.color = b_lbl.color
 
-        center_set_pill.bgcolor = "#D9FFFFFF" if day else "#B80F172A"
-        center_set_pill.border = border_all(2.2, "#D97706" if day else "#F59E0B")
-        center_set_txt.color = "#B45309" if day else "#FDE047"
-        center_set_ico.color = "#D97706" if day else "#FDE047"
+        center_set_pill.bgcolor = "#F8FAFC" if day else "#B80F172A"
+        center_set_pill.border = border_all(1.8, "#64748B" if day else "#F59E0B")
+        center_set_txt.color = "#0F172A" if day else "#FDE047"
+        center_set_ico.color = "#0F172A" if day else "#FDE047"
+        balak_center_txt.value = f"BALAK R{state['round_no']}: {b_num}-{b_num}"
+        balak_center_txt.color = "#0F172A" if day else "#E2E8F0"
+        balak_center_pill.bgcolor = "#E2E8F0" if day else "#B80F172A"
+        balak_center_pill.border = border_all(1, "#94A3B8" if day else "#33FFFFFF")
 
         bottom_deck.bgcolor = glass_bar_bg
         bottom_deck.border = border_all(1, glass_bar_bd)
@@ -3173,8 +3203,8 @@ def main(page: ft.Page):
 
         rem_a = max(0, 101 - state["score_a"])
         rem_b = max(0, 101 - state["score_b"])
-        sisa_a_lbl.value = "Mencapai 101 Poin" if rem_a == 0 else f"Sisa {rem_a} poin lagi"
-        sisa_b_lbl.value = "Mencapai 101 Poin" if rem_b == 0 else f"Sisa {rem_b} poin lagi"
+        sisa_a_lbl.value = "Target 101 · Tercapai" if rem_a == 0 else f"Target 101 · Sisa {rem_a}"
+        sisa_b_lbl.value = "Target 101 · Tercapai" if rem_b == 0 else f"Target 101 · Sisa {rem_b}"
 
         pct_a = min(100, int((state["score_a"] / 101) * 100))
         prog_a_fill.visible = pct_a > 0
@@ -3189,9 +3219,9 @@ def main(page: ft.Page):
         prog_b_rest.expand = max(1, 100 - pct_b)
 
         is_a = state["active_team"] == "A"
-        active_border_col = "#FACC15" if day else "#FFFFFF"
-        card_a.border = border_all(4, active_border_col) if is_a else border_all(1.5, "#7F1D1D")
-        card_b.border = border_all(4, active_border_col) if not is_a else border_all(1.5, "#1E40AF")
+        active_border_col = "#0F172A" if day else "#FFFFFF"
+        card_a.border = border_all(2.5, active_border_col) if is_a else border_all(1, "#7F1D1D")
+        card_b.border = border_all(2.5, active_border_col) if not is_a else border_all(1, "#1E40AF")
         aktif_badge_a.visible = is_a
         aktif_badge_b.visible = not is_a
 
