@@ -34,7 +34,7 @@ ORADO_PASAL_LIST = [
     ),
     (
         "Pasal 5 — Kemenangan Mutlak APOLLO (Otomatis & Manual)",
-        "Tim yang mencapai 101 poin atau lebih sementara skor lawan masih 0 (nol tanpa perlawanan) otomatis memenangkan 2 set sekaligus (APOLLO), KECUALI jika terjadi pada Ronde 1 (Balak 0-0) atau melalui 7 Balak / Seri 7 Batu (hanya menang 1 set).",
+        "Tim yang mencapai 101 poin atau lebih sementara skor lawan masih 0 (nol tanpa perlawanan) otomatis memenangkan 2 set sekaligus (APOLLO), KECUALI jika terjadi pada Ronde 1 (Balak 0-0), kedua tim sudah mendapat poin, atau melalui 7 Balak / Seri 7 Batu (hanya menang 1 set).",
     ),
     (
         "Pasal 6 — Pelanggaran, Pass Palsu & Sanksi Wasit",
@@ -323,6 +323,16 @@ def main(page: ft.Page):
     def target_sets() -> int:
         return 3 if state["format"] == "BO5" else 2
 
+    def can_trigger_apollo_for(team: str) -> tuple[bool, str]:
+        if state["match_over"]:
+            return False, "Pertandingan sudah selesai."
+        if state["round_no"] <= 1:
+            return False, "Apollo tidak berlaku pada Ronde 1 (Balak 0-0)."
+        loser_score = state["score_b"] if team == "A" else state["score_a"]
+        if loser_score > 0:
+            return False, "Apollo tidak berlaku karena kedua tim sudah mendapat poin."
+        return True, ""
+
     def visual_side_for_team(team: str) -> str:
         if team == "A":
             return "right" if state["swap_sides"] else "left"
@@ -450,8 +460,8 @@ def main(page: ft.Page):
             "blue_name": state["blue_name"],
             "blue_dec": state["blue_dec"],
             "blue_ts": state["blue_ts"],
-            "ref_reason": state["ref_reason"], 
-            "red_reason": state["red_reason"], 
+            "ref_reason": state["ref_reason"],
+            "red_reason": state["red_reason"],
             "blue_reason": state["blue_reason"],
             "ref_note": state["ref_note"],
             "sig_strokes": state["sig_strokes"],
@@ -495,8 +505,8 @@ def main(page: ft.Page):
             "blue_name": state["blue_name"],
             "blue_dec": state["blue_dec"],
             "blue_ts": state["blue_ts"],
-            "ref_reason": state["ref_reason"], 
-            "red_reason": state["red_reason"], 
+            "ref_reason": state["ref_reason"],
+            "red_reason": state["red_reason"],
             "blue_reason": state["blue_reason"],
             "sig_strokes": state["sig_strokes"],
             "set_summary": list(state["set_summary"]),
@@ -637,9 +647,8 @@ def main(page: ft.Page):
         state["x2_mode"] = False
         state["balak50_mode"] = False
         state["capsule_open"] = False
-        # Setiap ganti set baru (Ronde 1), balak wajib reset ke 0-0
         state["balak_num"] = 0
-        
+
         trigger_sfx("sfx_big_score", immediate=False)
         trigger_voice(f"menang_set_balak_{state['balak_num']}", immediate=True)
         trigger_lightning(side)
@@ -2376,6 +2385,10 @@ def main(page: ft.Page):
         refresh_ui()
 
     def _exec_apollo(team: str):
+        allowed, reason = can_trigger_apollo_for(team)
+        if not allowed:
+            show_snack(reason)
+            return
         tname = state["team_a"] if team == "A" else state["team_b"]
         save_snapshot(f"APOLLO {tname}")
         if team == "A":
@@ -2392,9 +2405,12 @@ def main(page: ft.Page):
         refresh_ui()
 
     def trigger_apollo(e=None):
-        if state["match_over"]:
-            return
         team = state["active_team"]
+        allowed, reason = can_trigger_apollo_for(team)
+        if not allowed:
+            trigger_sfx("sfx_whistle")
+            show_snack(reason)
+            return
         tname = state["team_a"] if team == "A" else state["team_b"]
         confirm_critical_action(
             title="Konfirmasi Kemenangan APOLLO",
@@ -3073,7 +3089,12 @@ def main(page: ft.Page):
 
         beradu_lbl.color = "#0F172A" if day else "#F8FAFC"
         b7_lbl.color = "#0F172A" if day else "#F8FAFC"
-        apollo_lbl.color = "#0F172A" if day else "#F8FAFC"
+
+        apollo_ok, apollo_reason = can_trigger_apollo_for(state["active_team"])
+        apollo_pill.opacity = 1.0 if apollo_ok else 0.38
+        apollo_pill.tooltip = "Kemenangan mutlak Apollo (2 set)" if apollo_ok else apollo_reason
+        apollo_lbl.color = ("#0F172A" if day else "#F8FAFC") if apollo_ok else "#64748B"
+        apollo_ico.color = "#A78BFA" if apollo_ok else "#64748B"
 
         event_title_lbl.value = "MODE SANTAI — DOMINO 101" if casual else state["event_name"]
         event_title_lbl.color = "#0F172A" if day else "#F8FAFC"
@@ -3266,7 +3287,6 @@ def main(page: ft.Page):
     page.on_resize = lambda _: refresh_ui()
     page.add(aurora_backdrop)
 
-    add_log("Papan Skor Resmi ORADO Domino 101 siap.")
     persist_state()
     refresh_ui()
     send_bridge("check_recovery", {}, immediate=True)
