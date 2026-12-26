@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>ORADO Domino 101</title>
 </head>
 <body>
@@ -25,7 +28,6 @@
     window.speechSynthesis.onvoiceschanged = loadVoices;
   }
 
-  // Unlock & warm-up audio/TTS seketika pada sentuhan/klik pertama agar tidak delay
   function unlockSpeechOnce() {
     if (audioUnlocked) return;
     audioUnlocked = true;
@@ -53,191 +55,6 @@
 })();
 </script>
 
-<script>
-(function() {
-  function strokesToSvg(strokes, width = 220, height = 95) {
-    if (!strokes || !strokes.length) {
-      return '<div style="height:95px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:10px;">(Belum ditandatangani)</div>';
-    }
-    const paths = strokes.map(stroke => {
-      if (!stroke || !stroke.length) return '';
-      const d = stroke.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt[0]} ${pt[1]}`).join(' ');
-      return `<path d="${d}" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-    }).join('');
-    return `<svg viewBox="0 0 ${width} ${height}" style="width:100%;height:95px;">${paths}</svg>`;
-  }
-
-  window.oradoExportPdfA4 = function(p) {
-    const logoUrl = "icon.png";
-    const setRows = (p.set_summary && p.set_summary.length)
-      ? p.set_summary.map(s => `<li style="margin-bottom:4px;">${s}</li>`).join('')
-      : '<li>Belum ada set selesai.</li>';
-
-    const html = `<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<title>Berita Acara Resmi ORADO</title>
-<style>
-  @page { size: A4; margin: 14mm; }
-  * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
-  body { margin: 0; color: #0f172a; background: #ffffff; position: relative; }
-
-  .watermark {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 340px;
-    opacity: 0.07;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .sheet { position: relative; z-index: 1; }
-
-  .header {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    border-bottom: 2px solid #0f172a;
-    padding-bottom: 10px;
-    margin-bottom: 16px;
-  }
-  .header img { width: 58px; height: 58px; object-fit: contain; }
-  .header h1 { margin: 0; font-size: 16px; letter-spacing: 0.4px; }
-  .header p { margin: 2px 0 0; font-size: 11px; color: #475569; }
-
-  .score-grid { display: flex; gap: 12px; margin-bottom: 14px; }
-  .team-box {
-    flex: 1;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    padding: 10px 12px;
-    background: rgba(248, 250, 252, 0.85);
-  }
-  .team-box h2 { margin: 0 0 4px; font-size: 13px; }
-  .team-box .meta { font-size: 11px; color: #475569; }
-  .team-box .pts { font-size: 20px; font-weight: bold; margin-top: 6px; }
-
-  .section {
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    background: rgba(255, 255, 255, 0.88);
-  }
-  .section h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: #334155; }
-  .section p, .section li { font-size: 11.5px; line-height: 1.45; margin: 0; }
-  ul { padding-left: 18px; margin: 0; }
-
-  .sigs { display: flex; gap: 10px; margin-top: 18px; }
-  .sig-box {
-    flex: 1;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    padding: 8px;
-    text-align: center;
-    background: rgba(255, 255, 255, 0.9);
-  }
-  .sig-title { font-size: 10.5px; font-weight: bold; margin-bottom: 4px; }
-  .sig-line { border-top: 1px solid #334155; margin-top: 4px; padding-top: 4px; font-size: 10px; color: #475569; }
-</style>
-</head>
-<body>
-  <img src="${logoUrl}" class="watermark" onerror="this.style.display='none'" alt="Watermark ORADO" />
-  <div class="sheet">
-    <div class="header">
-      <img src="${logoUrl}" onerror="this.style.display='none'" alt="Logo ORADO" />
-      <div>
-        <h1>BERITA ACARA PERTANDINGAN RESMI — ORADO</h1>
-        <p>${p.event_name || 'KEJUARAAN DOMINO ORADO'} • ${p.venue_name || ''} • ${p.table_no || ''} (${p.stage_name || ''})</p>
-        <p>Format: ${p.match_mode || ''} • ${p.format || ''} | Dicetak: ${p.timestamp || ''}</p>
-      </div>
-    </div>
-
-    <div class="score-grid">
-      <div class="team-box">
-        <h2>${p.team_a || 'TIM MERAH'}</h2>
-        <div class="meta">${p.player_a1 || ''}${p.match_mode === '2V2' ? ' & ' + (p.player_a2 || '') : ''}</div>
-        <div class="pts">SET: ${p.sets_a ?? 0} &nbsp;|&nbsp; POIN: ${p.score_a ?? 0}</div>
-      </div>
-      <div class="team-box">
-        <h2>${p.team_b || 'TIM BIRU'}</h2>
-        <div class="meta">${p.player_b1 || ''}${p.match_mode === '2V2' ? ' & ' + (p.player_b2 || '') : ''}</div>
-        <div class="pts">SET: ${p.sets_b ?? 0} &nbsp;|&nbsp; POIN: ${p.score_b ?? 0}</div>
-      </div>
-    </div>
-
-    <div class="section">
-      <h3>Status Pertandingan</h3>
-      <p><strong>${p.status_label || '-'}</strong></p>
-    </div>
-
-    <div class="section">
-      <h3>Rekap Perolehan Set</h3>
-      <ul>${setRows}</ul>
-    </div>
-
-    <div class="section">
-      <h3>Catatan Resmi Wasit</h3>
-      <p>${p.ref_note || '-'}</p>
-    </div>
-
-    <div class="sigs">
-      <div class="sig-box">
-        <div class="sig-title">Wasit Utama (${p.ref_id || ''})</div>
-        ${strokesToSvg(p.sig_strokes && p.sig_strokes.ref)}
-        <div class="sig-line"><strong>${p.ref_name || ''}</strong><br/>${p.ref_dec || 'BELUM SAH'} ${p.ref_ts ? '• ' + p.ref_ts : ''}</div>
-      </div>
-      <div class="sig-box">
-        <div class="sig-title">Kapten Tim Merah</div>
-        ${strokesToSvg(p.sig_strokes && p.sig_strokes.red)}
-        <div class="sig-line"><strong>${p.red_name || ''}</strong><br/>${p.red_dec || 'BELUM SAH'} ${p.red_ts ? '• ' + p.red_ts : ''}</div>
-      </div>
-      <div class="sig-box">
-        <div class="sig-title">Kapten Tim Biru</div>
-        ${strokesToSvg(p.sig_strokes && p.sig_strokes.blue)}
-        <div class="sig-line"><strong>${p.blue_name || ''}</strong><br/>${p.blue_dec || 'BELUM SAH'} ${p.blue_ts ? '• ' + p.blue_ts : ''}</div>
-      </div>
-    </div>
-  </div>
-  <script>
-    window.onload = function() {
-      setTimeout(() => { window.print(); }, 250);
-    };
-  <\/script>
-</body>
-</html>`;
-
-    const w = window.open("", "_blank");
-    if (!w) {
-      alert("Pop-up diblokir browser. Izinkan pop-up untuk mencetak PDF A4.");
-      return;
-    }
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-  };
-
-  let lastSeq = -1;
-  const obs = new MutationObserver(() => {
-    const t = document.title || "";
-    if (!t.startsWith("ORADO_BATCH::")) return;
-    try {
-      const batch = JSON.parse(t.slice("ORADO_BATCH::".length));
-      for (const item of batch) {
-        if (item.seq <= lastSeq) continue;
-        lastSeq = item.seq;
-        if (item.cmd === "export_pdf_a4") {
-          window.oradoExportPdfA4(item.data);
-        }
-      }
-    } catch (err) {}
-  });
-  const titleEl = document.querySelector("title") || document.head;
-  obs.observe(titleEl, { childList: true, characterData: true, subtree: true });
-})();
-</script>
+<script src="orado_fx.js?v=2.1"></script>
 </body>
 </html>
