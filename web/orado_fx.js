@@ -520,17 +520,17 @@
       "#orado-print-overlay{position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,0.92);display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;box-sizing:border-box;font-family:Arial,sans-serif;}" +
       "#orado-print-toolbar{width:100%;max-width:210mm;display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px;position:sticky;top:0;z-index:2;}" +
       "#orado-print-sheet{width:100%;max-width:210mm;min-height:297mm;background:#FFFFFF;color:#111111;font-size:12px;padding:14mm 14mm 16mm 14mm;box-sizing:border-box;position:relative;overflow:hidden;border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,0.45);-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
-      "#orado-print-sheet .watermark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:55%;max-width:340px;height:auto;object-fit:contain;opacity:0.08;pointer-events:none;z-index:0;}" +
+      "#orado-print-sheet .watermark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:55%;max-width:340px;height:auto;object-fit:contain;opacity:0.10;pointer-events:none;z-index:0;}" +
       "#orado-print-sheet .sheet-body{position:relative;z-index:1;}" +
       "#orado-print-sheet .hdr{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px;}" +
       "#orado-print-sheet .hdr img{width:54px;height:54px;object-fit:contain;flex-shrink:0;}" +
       "#orado-print-sheet .hdr-txt{text-align:center;}" +
       "#orado-print-sheet h2{margin:0 0 3px;font-size:16px;}" +
       "#orado-print-sheet p.sub{margin:0;color:#444;font-size:11.5px;}" +
-      "#orado-print-sheet table{width:100%;border-collapse:collapse;margin:12px 0;table-layout:fixed;}" +
-      "#orado-print-sheet th,#orado-print-sheet td{border:1px solid #333;padding:6px 8px;text-align:left;vertical-align:top;word-wrap:break-word;}" +
+      "#orado-print-sheet table{width:100%;border-collapse:collapse;margin:12px 0;table-layout:fixed;background:transparent;}" +
+      "#orado-print-sheet th,#orado-print-sheet td{border:1px solid #333;padding:6px 8px;text-align:left;vertical-align:top;word-wrap:break-word;background:transparent;}" +
       "#orado-print-sheet .sec-title{display:block;margin-top:14px;margin-bottom:6px;font-size:12.5px;}" +
-      "#orado-print-sheet .logs{border:1px solid #94A3B8;border-radius:6px;font-family:monospace;font-size:10.5px;overflow:visible;page-break-inside:auto;}" +
+      "#orado-print-sheet .logs{border:1px solid #94A3B8;border-radius:6px;font-family:monospace;font-size:10.5px;overflow:visible;page-break-inside:auto;background:transparent;}" +
       "#orado-print-sheet .signs{display:flex;justify-content:space-between;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid;}" +
       "#orado-print-sheet .signs div.col{flex:1;min-width:0;font-size:11px;}" +
       "#orado-print-sheet .sig-line{border-top:1px solid #334155;margin:6px 6px 4px;padding-top:4px;}" +
@@ -560,9 +560,9 @@
       return String(l || "").indexOf("Papan Skor Resmi ORADO Domino 101 siap.") === -1;
     });
     var logsHtml = filteredLogs.map(function (l, idx) {
-      var bg = idx % 2 === 0 ? "#FFFFFF" : "#F8FAFC";
-      return "<div style='padding:4px 8px;background:" + bg + ";border-bottom:1px solid #E2E8F0;line-height:1.55;'>" + l + "</div>";
-    }).join("") || "<div style='padding:6px 8px;'>-</div>";
+      var bg = idx % 2 === 0 ? "transparent" : "rgba(248, 250, 252, 0.45)";
+      return "<div style='padding:4px 8px;background:" + bg + ";border-bottom:1px solid #CBD5E1;line-height:1.55;'>" + l + "</div>";
+    }).join("") || "<div style='padding:6px 8px;background:transparent;'>-</div>";
 
     var sigStrokes = d.sig_strokes || {};
     var sigRefImg = renderSigHtml(d.sig_ref || state.sigs.ref, sigStrokes.ref);
@@ -621,6 +621,61 @@
       }, 300);
     };
   }
+
+  function handleCommand(item) {
+    if (!item || typeof item !== "object") return;
+    if (typeof item.seq === "number") {
+      if (item.seq <= state.lastSeq) return;
+      state.lastSeq = item.seq;
+    }
+
+    var cmd = item.cmd;
+    var p = item.payload || item.data || item;
+
+    if (cmd === "sfx") {
+      playSfx(p.key || item.key);
+    } else if (cmd === "voice") {
+      speakVoice(p.key || item.key);
+    } else if (cmd === "fx") {
+      var kind = p.kind || item.kind || "particles";
+      var side = p.side || item.side || "center";
+      if (kind === "lightning" || kind === "apollo") {
+        spawnLightning(side);
+        spawnParticles(side, p.color || "#38BDF8", p.count || 40);
+      } else {
+        spawnParticles(side, p.color || "#FDE047", p.count || 36);
+      }
+    } else if (cmd === "save_state" || cmd === "autosave") {
+      saveToLocalStorage(p.state || p);
+    } else if (cmd === "show_recovery" || cmd === "check_recovery") {
+      showRecoveryModalIfNeeded();
+    } else if (cmd === "open_sig_pad" || cmd === "sig_pad") {
+      openSignaturePadModal(p);
+    } else if (cmd === "export_pdf_a4" || cmd === "print_pdf") {
+      exportPdfA4(p);
+    }
+  }
+
+  function checkTitleCommand() {
+    var t = document.title || "";
+    if (t.indexOf("ORADO_BATCH:") !== 0) return;
+
+    var rawJson = t.slice("ORADO_BATCH:".length);
+    if (rawJson.charAt(0) === ":") rawJson = rawJson.slice(1);
+    document.title = BASE_TITLE;
+
+    try {
+      var parsed = JSON.parse(rawJson);
+      if (Array.isArray(parsed)) {
+        for (var i = 0; i < parsed.length; i++) {
+          handleCommand(parsed[i]);
+        }
+      } else if (parsed && typeof parsed === "object") {
+        handleCommand(parsed);
+      }
+    } catch (e) {}
+  }
+
   var titleEl = document.querySelector("title");
   if (titleEl && typeof MutationObserver !== "undefined") {
     new MutationObserver(checkTitleCommand).observe(titleEl, { childList: true, characterData: true, subtree: true });
