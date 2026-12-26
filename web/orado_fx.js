@@ -499,21 +499,57 @@
       paths.push("<path d='" + d + "' fill='none' stroke='#0F172A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/>");
     }
     if (paths.length === 0) return "";
-    return "<svg viewBox='0 0 300 135' style='height:58px;max-width:170px;display:block;margin:2px auto;'>" + paths.join("") + "</svg>";
+    return "<svg viewBox='0 0 300 135' preserveAspectRatio='xMidYMid meet' style='width:100%;max-width:160px;height:auto;aspect-ratio:300/135;display:block;margin:4px auto;'>" + paths.join("") + "</svg>";
   }
 
   function renderSigHtml(dataImg, strokeArr) {
     if (dataImg) {
-      return "<img src='" + dataImg + "' style='height:58px;max-width:170px;object-fit:contain;display:block;margin:2px auto;'/>";
+      return "<img src='" + dataImg + "' style='width:auto;max-width:160px;height:54px;object-fit:contain;display:block;margin:4px auto;'/>";
     }
     var svg = strokesToSvg(strokeArr);
     if (svg) return svg;
-    return "<div style='height:58px;'></div>";
+    return "<div style='height:54px;'></div>";
+  }
+
+  function ensurePrintStyles() {
+    if (document.getElementById("orado-print-style")) return;
+    var st = document.createElement("style");
+    st.id = "orado-print-style";
+    st.textContent =
+      "@page{size:A4 portrait;margin:0;}" +
+      "#orado-print-overlay{position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,0.92);display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;box-sizing:border-box;font-family:Arial,sans-serif;}" +
+      "#orado-print-toolbar{width:100%;max-width:210mm;display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px;position:sticky;top:0;z-index:2;}" +
+      "#orado-print-sheet{width:100%;max-width:210mm;min-height:297mm;background:#FFFFFF;color:#111111;font-size:12px;padding:14mm 14mm 16mm 14mm;box-sizing:border-box;position:relative;overflow:hidden;border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,0.45);-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
+      "#orado-print-sheet .watermark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:55%;max-width:340px;height:auto;object-fit:contain;opacity:0.08;pointer-events:none;z-index:0;}" +
+      "#orado-print-sheet .sheet-body{position:relative;z-index:1;}" +
+      "#orado-print-sheet .hdr{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px;}" +
+      "#orado-print-sheet .hdr img{width:54px;height:54px;object-fit:contain;flex-shrink:0;}" +
+      "#orado-print-sheet .hdr-txt{text-align:center;}" +
+      "#orado-print-sheet h2{margin:0 0 3px;font-size:16px;}" +
+      "#orado-print-sheet p.sub{margin:0;color:#444;font-size:11.5px;}" +
+      "#orado-print-sheet table{width:100%;border-collapse:collapse;margin:12px 0;table-layout:fixed;}" +
+      "#orado-print-sheet th,#orado-print-sheet td{border:1px solid #333;padding:6px 8px;text-align:left;vertical-align:top;word-wrap:break-word;}" +
+      "#orado-print-sheet .sec-title{display:block;margin-top:14px;margin-bottom:6px;font-size:12.5px;}" +
+      "#orado-print-sheet .logs{border:1px solid #94A3B8;border-radius:6px;font-family:monospace;font-size:10.5px;overflow:visible;page-break-inside:auto;}" +
+      "#orado-print-sheet .signs{display:flex;justify-content:space-between;gap:10px;margin-top:26px;text-align:center;page-break-inside:avoid;}" +
+      "#orado-print-sheet .signs div.col{flex:1;min-width:0;font-size:11px;}" +
+      "#orado-print-sheet .sig-line{border-top:1px solid #334155;margin:6px 6px 4px;padding-top:4px;}" +
+      "#orado-print-sheet .doc-footer{margin-top:22px;padding-top:8px;border-top:1px dashed #94A3B8;text-align:center;font-size:9.5px;color:#64748B;}" +
+      "@media print{" +
+      "  body > *:not(#orado-print-overlay){display:none !important;}" +
+      "  #orado-print-overlay{position:static !important;inset:auto !important;background:#FFFFFF !important;padding:0 !important;overflow:visible !important;display:block !important;}" +
+      "  #orado-print-toolbar{display:none !important;}" +
+      "  #orado-print-sheet{width:210mm !important;max-width:none !important;min-height:auto !important;margin:0 !important;padding:14mm 14mm 16mm 14mm !important;border-radius:0 !important;box-shadow:none !important;overflow:visible !important;}" +
+      "  #orado-print-sheet .watermark{position:fixed !important;top:50% !important;left:50% !important;transform:translate(-50%,-50%) !important;}" +
+      "}";
+    document.head.appendChild(st);
   }
 
   function exportPdfA4(d) {
-    var w = window.open("", "_blank");
-    if (!w) return;
+    ensurePrintStyles();
+    var old = document.getElementById("orado-print-overlay");
+    if (old) old.remove();
+
     var logoUrl = new URL("icon.png", window.location.href).href;
 
     var setsHtml = (d.set_summary || []).map(function (s) {
@@ -537,150 +573,54 @@
     var tsRed = d.red_ts || state.sigTs || "";
     var tsBlue = d.blue_ts || state.sigTs || "";
 
-    w.document.write(
-      "<!doctype html><html><head><meta charset='utf-8'><title></title>" +
-      "<style>" +
-      "@page{size:A4;margin:0;}" +
-      "body{font-family:Arial,sans-serif;color:#111;font-size:12px;margin:0;padding:14mm 14mm 16mm 14mm;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
-      ".watermark{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:340px;opacity:0.08;pointer-events:none;z-index:-1;}" +
-      ".hdr{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px;}" +
-      ".hdr img{width:54px;height:54px;object-fit:contain;}" +
-      ".hdr-txt{text-align:center;}" +
-      "h2{margin:0 0 3px;font-size:16px}p.sub{margin:0;color:#444;font-size:11.5px}" +
-      "table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #333;padding:6px 8px;text-align:left;vertical-align:top;}" +
-      ".sec-title{display:block;margin-top:14px;margin-bottom:6px;font-size:12.5px;}" +
-      ".logs{border:1px solid #94A3B8;border-radius:6px;font-family:monospace;font-size:10.5px;overflow:visible;page-break-inside:auto;}" +
-      ".signs{display:flex;justify-content:space-between;margin-top:26px;text-align:center;page-break-inside:avoid;}" +
-      ".signs div.col{width:31%;font-size:11px;}" +
-      ".sig-line{border-top:1px solid #334155;margin:6px 10px 4px;padding-top:4px;}" +
-      ".doc-footer{margin-top:22px;padding-top:8px;border-top:1px dashed #94A3B8;text-align:center;font-size:9.5px;color:#64748B;}" +
-      "</style></head><body>" +
-      "<img class='watermark' src='" + logoUrl + "' onerror=\"this.style.display='none'\"/>" +
-      "<div class='hdr'>" +
-      "<img src='" + logoUrl + "' onerror=\"this.style.display='none'\"/>" +
-      "<div class='hdr-txt'><h2>ORGANISASI DOMINO INDONESIA (ORADO)</h2>" +
-      "<p class='sub'>BERITA ACARA HASIL PERTANDINGAN RESMI • " + (d.event_name || "") + "</p></div>" +
+    var overlay = document.createElement("div");
+    overlay.id = "orado-print-overlay";
+
+    overlay.innerHTML =
+      "<div id='orado-print-toolbar'>" +
+      "  <button id='orado-print-close' style='background:#334155;color:#F8FAFC;border:none;border-radius:8px;padding:9px 14px;font-weight:700;font-size:12.5px;cursor:pointer;'>Tutup</button>" +
+      "  <button id='orado-print-go' style='background:#10B981;color:#052E16;border:none;border-radius:8px;padding:9px 18px;font-weight:800;font-size:12.5px;cursor:pointer;'>Cetak / Simpan PDF</button>" +
       "</div>" +
-      "<table><tr><th>Lokasi / Meja</th><td>" + (d.venue_name || "-") + " • " + d.table_no + " • " + d.stage_name + " (" + d.match_mode + " • " + d.format + ")</td><th>Waktu Cetak</th><td>" + d.timestamp + "</td></tr>" +
-      "<tr><th>Tim Merah</th><td><b>" + d.team_a + "</b> (" + d.player_a1 + (d.match_mode === "2V2" ? " & " + d.player_a2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_a + "</b> | Poin " + d.score_a + "</td></tr>" +
-      "<tr><th>Tim Biru</th><td><b>" + d.team_b + "</b> (" + d.player_b1 + (d.match_mode === "2V2" ? " & " + d.player_b2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_b + "</b> | Poin " + d.score_b + "</td></tr>" +
-      "<tr><th>Status Laga</th><td colspan='3'><b>" + d.status_label + "</b></td></tr>" +
-      "<tr><th>Catatan Wasit</th><td colspan='3'>" + (d.ref_note || "-") + "</td></tr></table>" +
-      "<b class='sec-title'>Rekap Per Set:</b><ul style='margin-top:4px;margin-bottom:8px;padding-left:20px;'>" + setsHtml + "</ul>" +
-      "<b class='sec-title'>Log Pertandingan:</b><div class='logs'>" + logsHtml + "</div>" +
-      "<div class='signs'>" +
-      "<div class='col'>Wasit Utama (ID: " + (d.ref_id || "-") + ")" + sigRefImg + "<div class='sig-line'><b>" + d.ref_name + "</b><br>[" + d.ref_dec + "]" + (tsRef ? "<br><small>" + tsRef + "</small>" : "") + "</div></div>" +
-      "<div class='col'>Kapten Merah" + sigRedImg + "<div class='sig-line'><b>" + d.red_name + "</b><br>[" + d.red_dec + "]" + (tsRed ? "<br><small>" + tsRed + "</small>" : "") + "</div></div>" +
-      "<div class='col'>Kapten Biru" + sigBlueImg + "<div class='sig-line'><b>" + d.blue_name + "</b><br>[" + d.blue_dec + "]" + (tsBlue ? "<br><small>" + tsBlue + "</small>" : "") + "</div></div>" +
-      "</div>" +
-      "<div class='doc-footer'>Dokumen ini sah dan dihasilkan secara otomatis oleh Sistem Skor ORADO Domino 101</div>" +
-      "<script>" +
-      "window.onload=function(){" +
-      "var imgs=Array.from(document.images);" +
-      "Promise.all(imgs.map(function(img){return img.complete?Promise.resolve():new Promise(function(r){img.onload=r;img.onerror=r;});}))" +
-      ".then(function(){setTimeout(function(){window.print();},250);});" +
-      "};" +
-      "<\/script></body></html>"
-    );
-    w.document.close();
+      "<div id='orado-print-sheet'>" +
+      "  <img class='watermark' src='" + logoUrl + "' onerror=\"this.style.display='none'\"/>" +
+      "  <div class='sheet-body'>" +
+      "    <div class='hdr'>" +
+      "      <img src='" + logoUrl + "' onerror=\"this.style.display='none'\"/>" +
+      "      <div class='hdr-txt'><h2>ORGANISASI DOMINO INDONESIA (ORADO)</h2>" +
+      "      <p class='sub'>BERITA ACARA HASIL PERTANDINGAN RESMI • " + (d.event_name || "") + "</p></div>" +
+      "    </div>" +
+      "    <table><tr><th style='width:20%;'>Lokasi / Meja</th><td style='width:38%;'>" + (d.venue_name || "-") + " • " + d.table_no + " • " + d.stage_name + " (" + d.match_mode + " • " + d.format + ")</td><th style='width:18%;'>Waktu Cetak</th><td style='width:24%;'>" + d.timestamp + "</td></tr>" +
+      "    <tr><th>Tim Merah</th><td><b>" + d.team_a + "</b> (" + d.player_a1 + (d.match_mode === "2V2" ? " & " + d.player_a2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_a + "</b> | Poin " + d.score_a + "</td></tr>" +
+      "    <tr><th>Tim Biru</th><td><b>" + d.team_b + "</b> (" + d.player_b1 + (d.match_mode === "2V2" ? " & " + d.player_b2 : "") + ")</td><th>Set / Poin</th><td><b>SET " + d.sets_b + "</b> | Poin " + d.score_b + "</td></tr>" +
+      "    <tr><th>Status Laga</th><td colspan='3'><b>" + d.status_label + "</b></td></tr>" +
+      "    <tr><th>Catatan Wasit</th><td colspan='3'>" + (d.ref_note || "-") + "</td></tr></table>" +
+      "    <b class='sec-title'>Rekap Per Set:</b><ul style='margin-top:4px;margin-bottom:8px;padding-left:20px;'>" + setsHtml + "</ul>" +
+      "    <b class='sec-title'>Log Pertandingan:</b><div class='logs'>" + logsHtml + "</div>" +
+      "    <div class='signs'>" +
+      "      <div class='col'>Wasit Utama (ID: " + (d.ref_id || "-") + ")" + sigRefImg + "<div class='sig-line'><b>" + d.ref_name + "</b><br>[" + d.ref_dec + "]" + (tsRef ? "<br><small>" + tsRef + "</small>" : "") + "</div></div>" +
+      "      <div class='col'>Kapten Merah" + sigRedImg + "<div class='sig-line'><b>" + d.red_name + "</b><br>[" + d.red_dec + "]" + (tsRed ? "<br><small>" + tsRed + "</small>" : "") + "</div></div>" +
+      "      <div class='col'>Kapten Biru" + sigBlueImg + "<div class='sig-line'><b>" + d.blue_name + "</b><br>[" + d.blue_dec + "]" + (tsBlue ? "<br><small>" + tsBlue + "</small>" : "") + "</div></div>" +
+      "    </div>" +
+      "    <div class='doc-footer'>Dokumen ini sah dan dihasilkan secara otomatis oleh Sistem Skor ORADO Domino 101</div>" +
+      "  </div>" +
+      "</div>";
+
+    document.body.appendChild(overlay);
+
+    document.getElementById("orado-print-close").onclick = function () {
+      overlay.remove();
+    };
+    document.getElementById("orado-print-go").onclick = function () {
+      var prevTitle = document.title;
+      document.title = "";
+      try {
+        window.print();
+      } catch (e) {}
+      setTimeout(function () {
+        document.title = prevTitle || BASE_TITLE;
+      }, 300);
+    };
   }
-
-  function downloadBlob(filename, content, mime) {
-    var blob = new Blob([content], { type: mime });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
-  }
-
-  window.oradoBridge = function (msg) {
-    if (!msg || typeof msg !== "object") return;
-    if (typeof msg.seq === "number" && msg.seq <= state.lastSeq) return;
-    if (typeof msg.seq === "number") state.lastSeq = msg.seq;
-
-    var cmd = msg.cmd;
-    var data = msg.data || {};
-    if (cmd === "sfx") playSfx(data.key);
-    else if (cmd === "voice") speakVoice(data.key);
-    else if (cmd === "thor_lightning") spawnLightning(data.side || "center");
-    else if (cmd === "visual_fx") {
-      var col = data.fx === "critical_embers" ? "#EF4444" : (data.fx === "apollo_pillar" ? "#C084FC" : "#FDE047");
-      spawnParticles(data.side || "center", col, 42);
-    } else if (cmd === "autosave_state") {
-      saveToLocalStorage(data.state);
-    } else if (cmd === "check_recovery") {
-      showRecoveryModalIfNeeded();
-    } else if (cmd === "open_sig_pad") {
-      openSignaturePadModal(data);
-    } else if (cmd === "clear_sigs") {
-      state.sigs = { ref: "", red: "", blue: "" };
-      state.sigTs = "";
-    } else if (cmd === "export_pdf_a4") {
-      exportPdfA4(data);
-    } else if (cmd === "export_json") {
-      downloadBlob(data.filename || "Backup_ORADO.json", JSON.stringify(data.payload || {}, null, 2), "application/json;charset=utf-8");
-    } else if (cmd === "export_csv") {
-      var rows = [["Waktu", "Event", "Lokasi", "Meja", "Babak", "Tim Merah", "Set Merah", "Poin Merah", "Tim Biru", "Set Biru", "Poin Biru", "Status", "Wasit"]];
-      (data.archive || []).forEach(function (r) {
-        rows.push([
-          r.timestamp, r.event_name, r.venue_name, r.table_no, r.stage_name,
-          r.team_a, r.sets_a, r.score_a, r.team_b, r.sets_b, r.score_b,
-          r.status_label, r.ref_name
-        ]);
-      });
-      var csvText = rows.map(function (row) {
-        return row.map(function (cell) { return '"' + String(cell || "").replace(/"/g, '""') + '"'; }).join(",");
-      }).join("\n");
-      downloadBlob(data.filename || "Rekap_ORADO.csv", csvText, "text/csv;charset=utf-8");
-    } else if (cmd === "import_json_trigger") {
-      var inp = document.createElement("input");
-      inp.type = "file";
-      inp.accept = ".json,application/json";
-      inp.onchange = function (ev) {
-        var f = ev.target.files && ev.target.files[0];
-        if (!f) return;
-        var reader = new FileReader();
-        reader.onload = function () {
-          try {
-            var parsed = JSON.parse(String(reader.result || "{}"));
-            if (parsed.current) {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.current));
-              alert("Backup JSON berhasil dimuat! Muat ulang halaman (Refresh) untuk membuka data laga yang dipulihkan.");
-            }
-          } catch (err) {
-            alert("File JSON tidak valid.");
-          }
-        };
-        reader.readAsText(f);
-      };
-      inp.click();
-    }
-  };
-
-  window.oradoBridgeBatch = function (items) {
-    if (!Array.isArray(items)) return;
-    for (var i = 0; i < items.length; i++) {
-      window.oradoBridge(items[i]);
-    }
-  };
-
-  function checkTitleCommand() {
-    try {
-      var t = document.title || "";
-      if (t.indexOf("ORADO_BATCH::") === 0) {
-        var arrStr = t.slice(13);
-        document.title = BASE_TITLE;
-        window.oradoBridgeBatch(JSON.parse(arrStr));
-      } else if (t.indexOf("ORADO_CMD::") === 0) {
-        var jsonStr = t.slice(11);
-        document.title = BASE_TITLE;
-        window.oradoBridge(JSON.parse(jsonStr));
-      }
-    } catch (e) {
-      document.title = BASE_TITLE;
-    }
-  }
-
   var titleEl = document.querySelector("title");
   if (titleEl && typeof MutationObserver !== "undefined") {
     new MutationObserver(checkTitleCommand).observe(titleEl, { childList: true, characterData: true, subtree: true });
