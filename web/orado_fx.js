@@ -19,11 +19,6 @@
     sigTs: ""
   };
 
-  function hideUnlockButton() {
-    var badge = document.getElementById("orado-sound-unlock");
-    if (badge) badge.style.display = "none";
-  }
-
   function unlockMobileWebAudio(ctx) {
     try {
       var buf = ctx.createBuffer(1, 1, 22050);
@@ -59,7 +54,6 @@
         state.audioCtx.resume().then(function () {
           if (state.audioCtx.state === "running") {
             state.soundUnlocked = true;
-            hideUnlockButton();
             if (typeof callback === "function") callback(state.audioCtx);
           }
         }).catch(function () {});
@@ -68,7 +62,6 @@
 
       if (state.audioCtx.state === "running") {
         state.soundUnlocked = true;
-        hideUnlockButton();
         if (typeof callback === "function") callback(state.audioCtx);
       }
       return state.audioCtx;
@@ -326,11 +319,11 @@
       "background:#0F172A;border:1.5px solid #F59E0B;border-radius:14px;padding:16px;width:100%;max-width:410px;color:#F8FAFC;box-shadow:0 20px 50px rgba(0,0,0,0.7);";
 
     var modeHeader = s.ui_profile === "casual"
-      ? "☕ Mode Santai • Set " + (s.set_no || 1) + " — Ronde " + (s.round_no || 1)
-      : "🏆 " + (s.table_no || "MEJA 01") + " • Set " + (s.set_no || 1) + " — Ronde " + (s.round_no || 1);
+      ? "Mode Santai • Set " + (s.set_no || 1) + " — Ronde " + (s.round_no || 1)
+      : (s.table_no || "MEJA 01") + " • Set " + (s.set_no || 1) + " — Ronde " + (s.round_no || 1);
 
     card.innerHTML =
-      "<div style='font-size:15px;font-weight:800;color:#FDE047;margin-bottom:6px;'>⚠️ PERTANDINGAN BELUM SELESAI DITEMUKAN</div>" +
+      "<div style='font-size:15px;font-weight:800;color:#FDE047;margin-bottom:6px;'>PERTANDINGAN BELUM SELESAI DITEMUKAN</div>" +
       "<div style='background:#1E293B;border:1px solid #334155;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.55;'>" +
       "<b>" + (s.event_name || "ORADO Domino 101") + "</b><br>" +
       modeHeader + "<br>" +
@@ -373,10 +366,10 @@
 
     card.innerHTML =
       "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;'>" +
-      "<b style='font-size:14.5px;color:#FDE047;'>✍️ Gores Tanda Tangan Pengesahan (Sentuh Layar / Mouse)</b>" +
+      "<b style='font-size:14.5px;color:#FDE047;'>Gores Tanda Tangan Pengesahan (Sentuh Layar / Mouse)</b>" +
       "<button id='sig-close-top' style='background:#334155;color:#fff;border:none;border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:700;'>✕</button>" +
       "</div>" +
-      "<div style='font-size:11px;color:#94A3B8;margin-bottom:8px;'>🕒 Timestamp otomatis tercatat: <b style='color:#38BDF8;'>" + state.sigTs + "</b></div>" +
+      "<div style='font-size:11px;color:#94A3B8;margin-bottom:8px;'>Timestamp otomatis tercatat: <b style='color:#38BDF8;'>" + state.sigTs + "</b></div>" +
       "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;'>" +
       "  <div style='background:#1E293B;padding:8px;border-radius:10px;border:1px solid #475569;'>" +
       "    <div style='display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;'><b>Wasit: " + (meta.ref_name || "WASIT") + "</b><button data-clr='ref' style='background:#7F1D1D;color:#FCA5A5;border:none;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;'>Hapus</button></div>" +
