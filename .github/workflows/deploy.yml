@@ -42,7 +42,7 @@ jobs:
             --app-short-name "ORADO 101" \
             --app-description "Papan Skor Resmi ORADO Domino 101"
           
-      - name: Unlock orientation in manifest.json
+      - name: Unlock orientation & fullscreen in manifest.json
         run: |
           python -c '
           import json
@@ -51,9 +51,9 @@ jobs:
           if p.exists():
               m = json.loads(p.read_text(encoding="utf-8"))
               m["orientation"] = "any"
+              m["display"] = "fullscreen"
               p.write_text(json.dumps(m, indent=2), encoding="utf-8")
           '
-
       - name: Install ORADO FX bridge & replace ALL Flet icons + 200px splash logo
         env:
           BUILD_SHA: ${{ github.sha }}
