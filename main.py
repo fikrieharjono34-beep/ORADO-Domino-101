@@ -64,6 +64,10 @@ def main(page: ft.Page):
     page.bgcolor = "#060A12"
 
     state = {
+        "light_foul_a": 0,
+        "light_foul_b": 0,
+        "heavy_foul_a": 0,
+        "heavy_foul_b": 0,
         "ui_profile": "official",
         "match_mode": "2V2",
         "format": "BO3",
@@ -336,13 +340,13 @@ def main(page: ft.Page):
     def can_trigger_apollo_for(team: str) -> tuple[bool, str]:
         if state["match_over"]:
             return False, "Pertandingan sudah selesai."
-        if state["round_no"] <= 1:
+        if state["round_no"] <= 1 or state["balak_num"] == 0:
             return False, "Apollo tidak berlaku pada Ronde 1 (Balak 0-0)."
         loser_score = state["score_b"] if team == "A" else state["score_a"]
         if loser_score > 0:
             return False, "Apollo tidak berlaku karena kedua tim sudah mendapat poin."
         return True, ""
-
+        
     def visual_side_for_team(team: str) -> str:
         if team == "A":
             return "right" if state["swap_sides"] else "left"
@@ -678,12 +682,13 @@ def main(page: ft.Page):
         is_auto_apollo = (
             allow_apollo
             and (rnd_chk > 1)
+            and (state["balak_num"] != 0 or rnd_chk > 1)
             and (loser_score == 0)
             and (winner_score >= 101)
             and ("WALKOVER" not in reason_label.upper())
             and ("PASS PALSU BERAT" not in reason_label.upper())
         )
-
+        
         if is_auto_apollo:
             if winner_team == "A":
                 state["sets_a"] = max(state["sets_a"] + 2, 2)
@@ -726,6 +731,10 @@ def main(page: ft.Page):
         state["balak50_mode"] = False
         state["capsule_open"] = False
         state["balak_num"] = 0
+        state["light_foul_a"] = 0
+        state["light_foul_b"] = 0
+        state["heavy_foul_a"] = 0
+        state["heavy_foul_b"] = 0
 
         trigger_sfx("sfx_big_score", immediate=False)
         trigger_voice(f"menang_set_balak_{state['balak_num']}", immediate=True)
@@ -807,6 +816,10 @@ def main(page: ft.Page):
         refresh_ui()
 
     def _reset_match_state_only():
+        state["light_foul_a"] = 0
+        state["light_foul_b"] = 0
+        state["heavy_foul_a"] = 0
+        state["heavy_foul_b"] = 0
         state["score_a"] = 0
         state["score_b"] = 0
         state["sets_a"] = 0
@@ -814,6 +827,10 @@ def main(page: ft.Page):
         state["set_no"] = 1
         state["round_no"] = 1
         state["balak_num"] = 0
+        state["light_foul_a"] = 0
+        state["light_foul_b"] = 0
+        state["heavy_foul_a"] = 0
+        state["heavy_foul_b"] = 0
         state["active_team"] = "A"
         state["x2_mode"] = False
         state["balak50_mode"] = False
@@ -1516,21 +1533,52 @@ def main(page: ft.Page):
             off_name = state["team_a"] if offender == "A" else state["team_b"]
             trigger_fx("penalty_transfer", visual_side_for_team(beneficiary))
 
+            lk = "light_foul_a" if offender == "A" else "light_foul_b"
+            hk = "heavy_foul_a" if offender == "A" else "heavy_foul_b"
+
+            def add_heavy_foul(reason_txt: str):
+                state[hk] += 1
+                cnt = state[hk]
+                add_log(f"PELANGGARAN BERAT ({cnt}/3) untuk {off_name} — {reason_txt}")
+                if cnt >= 3:
+                    save_snapshot(f"3x Pelanggaran Berat ({off_name})")
+                    trigger_voice("pass_palsu_kalah", immediate=True)
+                    finish_set(
+                        beneficiary,
+                        f"3x PELANGGARAN BERAT ({off_name}) — KALAH 1 SET",
+                        allow_apollo=False,
+                        advance_balak=False,
+                    )
+                    persist_state()
+                    refresh_ui()
+                    return True
+                return False
+
             if jenis == "ringan":
                 trigger_sfx("sfx_whistle", immediate=False)
                 trigger_voice("ringan", immediate=True)
-                add_log(f"PERINGATAN RINGAN untuk {off_name}")
-                persist_state()
-                refresh_ui()
+                state[lk] += 1
+                if state[lk] >= 2:
+                    state[lk] = 0
+                    add_log(f"2x PELANGGARAN RINGAN ({off_name}) -> Penalti +11 poin & +1 Pelanggaran Berat")
+                    if not add_heavy_foul("Akumulasi 2x Pelanggaran Ringan"):
+                        apply_points(beneficiary, 11, f"2x RINGAN / +11 ({off_name})", ignore_modifiers=True, advance_round=False)
+                else:
+                    add_log(f"PERINGATAN RINGAN (1/2) untuk {off_name}")
+                    persist_state()
+                    refresh_ui()
             elif jenis == "p11":
                 trigger_voice("penalti_11", immediate=True)
-                apply_points(beneficiary, 11, f"PENALTI +11 ({off_name})", ignore_modifiers=True, advance_round=False)
+                if not add_heavy_foul("Penalti +11"):
+                    apply_points(beneficiary, 11, f"PENALTI +11 ({off_name})", ignore_modifiers=True, advance_round=False)
             elif jenis == "p25":
                 trigger_voice("penalti_25", immediate=True)
-                apply_points(beneficiary, 25, f"PENALTI +25 ({off_name})", ignore_modifiers=True, advance_round=False)
+                if not add_heavy_foul("Penalti +25"):
+                    apply_points(beneficiary, 25, f"PENALTI +25 ({off_name})", ignore_modifiers=True, advance_round=False)
             elif jenis == "pass50":
                 trigger_voice("pass_palsu_50", immediate=True)
-                apply_points(beneficiary, 50, f"PASS PALSU +50 ({off_name})", ignore_modifiers=True, advance_round=False)
+                if not add_heavy_foul("Pass Palsu +50"):
+                    apply_points(beneficiary, 50, f"PASS PALSU +50 ({off_name})", ignore_modifiers=True, advance_round=False)
             elif jenis == "pass_set":
                 save_snapshot(f"Pass Palsu Berat ({off_name})")
                 trigger_voice("pass_palsu_kalah", immediate=True)
@@ -1543,7 +1591,7 @@ def main(page: ft.Page):
                 finish_set(beneficiary, f"WALKOVER ({off_name})", force_match_win=True, allow_apollo=False, advance_balak=False)
                 persist_state()
                 refresh_ui()
-
+                
         def minta_konfirmasi_hukum(jenis: str, label_sanksi: str):
             offender = off_sel["val"]
             off_name = state["team_a"] if offender == "A" else state["team_b"]
@@ -2241,6 +2289,7 @@ def main(page: ft.Page):
             "btn_sign_txt": btn_sign_txt,
             "btn_sign_ico": btn_sign_ico,
             "accent_hex": accent_hex,
+            "agree_box": agree_box
         }
         return card
 
@@ -2333,6 +2382,8 @@ def main(page: ft.Page):
             ts_val = state[f"{rk}_ts"]
             w["name_lbl"].value = title_str
             w["lock_overlay"].visible = locked
+            w["agree_box"].visible = not locked
+            w["agree_box"].disabled = locked
             w["pad_frame"].bgcolor = "#0B1120" if locked else "#FFFFFF"
             if locked:
                 w["status_badge_txt"].value = "TERKUNCI"
