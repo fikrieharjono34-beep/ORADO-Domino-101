@@ -3026,7 +3026,6 @@ def main(page: ft.Page):
             score_sz = 88 if pw >= 400 else 72
             sisa_sz, set_b_sz, c_set_sz = 12, 12, 13
             sisa_pad = pad(14, 4, 14, 4)
-        else:
             top_bar.padding = pad(12, 8, 12, 8)
             bottom_deck.padding = pad(12, 9, 12, 9)
             balak_center_pill.visible = True
@@ -3034,10 +3033,16 @@ def main(page: ft.Page):
             card_pad = 18
             team_sz, roster_sz, score_sz, sisa_sz, set_b_sz, c_set_sz = 28, 14, 165, 14, 14, 17
             sisa_pad = pad(22, 7, 22, 7)
+            top_bar.padding = pad(12, 8, 12, 8)
+            bottom_deck.padding = pad(12, 9, 12, 9)
+            balak_center_pill.visible = True
         else:
             card_pad = 14
             team_sz, roster_sz, score_sz, sisa_sz, set_b_sz, c_set_sz = 24, 13, 135, 13, 13, 15
             sisa_pad = pad(18, 6, 18, 6)
+            top_bar.padding = pad(12, 8, 12, 8)
+            bottom_deck.padding = pad(12, 9, 12, 9)
+            balak_center_pill.visible = True
 
         card_a.padding = card_pad
         card_b.padding = card_pad
