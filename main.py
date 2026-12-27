@@ -2761,7 +2761,6 @@ def main(page: ft.Page):
                     open_timeout_violation_dialog()
                     continue
 
-                # Update tombol timer saja (jauh lebih ringan di Pyodide/Flet Web)
                 sec_now = state["timer_sec"]
                 run_timer_txt.value = format_clock(sec_now)
                 if sec_now <= 10:
@@ -2776,7 +2775,7 @@ def main(page: ft.Page):
                     run_timer_pill.update()
                 except Exception:
                     refresh_ui()
-                    
+
     # =========================================================================
     # HEADER
     # =========================================================================
@@ -3270,6 +3269,8 @@ def main(page: ft.Page):
             balak_center_pill.visible = False
             prog_a_track.visible = False
             prog_b_track.visible = False
+            card_a.content.alignment = ft.MainAxisAlignment.CENTER
+            card_b.content.alignment = ft.MainAxisAlignment.CENTER
             capsule_drawer.padding = pad(0, 4, 0, 2)
             capsule_drawer.content.spacing = 4
             capsule_row_quick.spacing = 5
@@ -3291,6 +3292,8 @@ def main(page: ft.Page):
             balak_center_pill.visible = not is_open
             prog_a_track.visible = True
             prog_b_track.visible = True
+            card_a.content.alignment = ft.MainAxisAlignment.SPACE_BETWEEN
+            card_b.content.alignment = ft.MainAxisAlignment.SPACE_BETWEEN
             capsule_drawer.padding = pad(0, 6, 0, 2)
             capsule_drawer.content.spacing = 6
             capsule_row_quick.spacing = 6
@@ -3314,6 +3317,8 @@ def main(page: ft.Page):
             balak_center_pill.visible = True
             prog_a_track.visible = True
             prog_b_track.visible = True
+            card_a.content.alignment = ft.MainAxisAlignment.SPACE_BETWEEN
+            card_b.content.alignment = ft.MainAxisAlignment.SPACE_BETWEEN
             capsule_drawer.padding = pad(0, 8, 0, 2)
             capsule_drawer.content.spacing = 9
             capsule_row_quick.spacing = 8
@@ -3337,6 +3342,8 @@ def main(page: ft.Page):
             balak_center_pill.visible = True
             prog_a_track.visible = True
             prog_b_track.visible = True
+            card_a.content.alignment = ft.MainAxisAlignment.SPACE_BETWEEN
+            card_b.content.alignment = ft.MainAxisAlignment.SPACE_BETWEEN
             capsule_drawer.padding = pad(0, 8, 0, 2)
             capsule_drawer.content.spacing = 9
             capsule_row_quick.spacing = 8
@@ -3347,7 +3354,7 @@ def main(page: ft.Page):
                 qb.height = 42
             for mb, _ in manual_1_13_ctrls:
                 mb.height = 34
-                
+
         card_a.padding = card_pad
         card_b.padding = card_pad
         team_a_lbl.size = team_sz
