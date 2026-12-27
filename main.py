@@ -3306,7 +3306,6 @@ def main(page: ft.Page):
             balak_center_pill.visible = True
             prog_a_track.visible = True
             prog_b_track.visible = True
-        else:
             aurora_backdrop.padding = 8
             main_board_view.spacing = 8
             roster_a_lbl.visible = True
