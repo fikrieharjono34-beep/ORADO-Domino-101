@@ -2,66 +2,272 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORADO Domino 101 — Videotron Display</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card-red-a: #dc2626;
+      --card-red-b: #7f1d1d;
+      --card-blue-a: #2563eb;
+      --card-blue-b: #1e3a8a;
+      --gold: #f59e0b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
 
-  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
-  <link rel="icon" type="image/png" href="icon.png" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="ORADO 101" />
-  <meta name="theme-color" content="#0F172A" />
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
 
-  <title>ORADO Domino 101</title>
+    .board {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 16px 24px 20px;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-title {
+      font-size: clamp(18px, 2vw, 28px);
+      font-weight: 900;
+      letter-spacing: 0.6px;
+    }
+
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: clamp(12px, 1.2vw, 16px);
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+
+    .badge.live {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+    }
+
+    .arena {
+      position: relative;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .team {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 26px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      border: 3px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .team.red {
+      background: linear-gradient(155deg, var(--card-red-a), var(--card-red-b));
+    }
+
+    .team.blue {
+      background: linear-gradient(155deg, var(--card-blue-a), var(--card-blue-b));
+    }
+
+    .team-name {
+      font-size: clamp(28px, 3.8vw, 56px);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    .team-players {
+      font-size: clamp(15px, 1.6vw, 24px);
+      color: rgba(255, 255, 255, 0.88);
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    .score {
+      font-size: clamp(110px, 20vw, 240px);
+      font-weight: 950;
+      line-height: 0.95;
+      margin: 18px 0;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .target-pill {
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: clamp(14px, 1.4vw, 20px);
+      font-weight: 700;
+    }
+
+    .center-hub {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .set-box {
+      background: #0f172a;
+      border: 2px solid var(--gold);
+      color: #fde68a;
+      padding: 10px 24px;
+      border-radius: 999px;
+      font-size: clamp(18px, 2vw, 28px);
+      font-weight: 900;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+
+    .round-box {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #f8fafc;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: clamp(13px, 1.3vw, 18px);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 13px;
+      color: rgba(203, 213, 225, 0.65);
+    }
+  </style>
 </head>
 <body>
-<script>
-(function() {
-  let cachedIdVoice = null;
-  let audioUnlocked = false;
+  <div class="board">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-title">KEJUARAAN DOMINO ORADO</div>
+        <span class="badge" id="babakBadge">PENYISIHAN</span>
+        <span class="badge" id="mejaBadge">MEJA 01 • BO3</span>
+      </div>
+      <div class="badges">
+        <span class="badge live" id="statusBadge">● LIVE</span>
+      </div>
+    </div>
 
-  function loadVoices() {
-    if (!("speechSynthesis" in window)) return;
-    const list = window.speechSynthesis.getVoices();
-    cachedIdVoice =
-      list.find(v => v.lang && v.lang.toLowerCase().includes("id-id")) ||
-      list.find(v => v.lang && v.lang.toLowerCase().startsWith("id")) ||
-      null;
-  }
+    <div class="arena">
+      <div class="team red">
+        <div class="team-name" id="nameRed">TIM MERAH</div>
+        <div class="team-players" id="playersRed">Pemain M1 & Pemain M2</div>
+        <div class="score" id="scoreRed">0</div>
+        <div class="target-pill" id="targetRed">Target 101 · Sisa 101</div>
+      </div>
 
-  if ("speechSynthesis" in window) {
-    loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
-  }
+      <div class="center-hub">
+        <div class="set-box" id="setBox">🏆 SET 0 - 0</div>
+        <div class="round-box" id="roundBox">R1 BALAK 0-0</div>
+      </div>
 
-  function unlockSpeechOnce() {
-    if (audioUnlocked) return;
-    audioUnlocked = true;
-    if ("speechSynthesis" in window) {
-      loadVoices();
-      const warm = new SpeechSynthesisUtterance(" ");
-      warm.volume = 0;
-      window.speechSynthesis.speak(warm);
+      <div class="team blue">
+        <div class="team-name" id="nameBlue">TIM BIRU</div>
+        <div class="team-players" id="playersBlue">Pemain B1 & Pemain B2</div>
+        <div class="score" id="scoreBlue">0</div>
+        <div class="target-pill" id="targetBlue">Target 101 · Sisa 101</div>
+      </div>
+    </div>
+
+    <div class="footer" id="syncInfo">Mode Videotron Lokal (HDMI / Browser)</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "ORADO_DOMINO_101_AUTOSAVE_V1";
+
+    function renderState(raw) {
+      if (!raw) return;
+      try {
+        const d = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const target = Number(d.target_score || 101);
+        const sRed = Number(d.score_a ?? d.score_red ?? 0);
+        const sBlue = Number(d.score_b ?? d.score_blue ?? 0);
+        const setRed = Number(d.set_a ?? d.set_red ?? 0);
+        const setBlue = Number(d.set_b ?? d.set_blue ?? 0);
+        const round = Number(d.round ?? d.ronde ?? 1);
+        const balak = d.balak_label ?? d.balak ?? "0-0";
+
+        document.getElementById("nameRed").textContent = d.team_a_name || "TIM MERAH";
+        document.getElementById("nameBlue").textContent = d.team_b_name || "TIM BIRU";
+        document.getElementById("playersRed").textContent = d.team_a_players || "";
+        document.getElementById("playersBlue").textContent = d.team_b_players || "";
+
+        document.getElementById("scoreRed").textContent = sRed;
+        document.getElementById("scoreBlue").textContent = sBlue;
+        document.getElementById("targetRed").textContent = `Target ${target} · Sisa ${Math.max(0, target - sRed)}`;
+        document.getElementById("targetBlue").textContent = `Target ${target} · Sisa ${Math.max(0, target - sBlue)}`;
+
+        document.getElementById("setBox").textContent = `🏆 SET ${setRed} - ${setBlue}`;
+        document.getElementById("roundBox").textContent = `R${round} BALAK ${balak}`;
+
+        if (d.babak) document.getElementById("babakBadge").textContent = String(d.babak).toUpperCase();
+        if (d.meja || d.format_bo) {
+          document.getElementById("mejaBadge").textContent = `${d.meja || "MEJA 01"} • ${d.format_bo || "BO3"}`;
+        }
+        document.getElementById("statusBadge").textContent = d.match_over ? "SELESAI" : "● LIVE";
+      } catch (e) {
+        console.warn("Gagal parse data videotron:", e);
+      }
     }
-  }
-  window.addEventListener("pointerdown", unlockSpeechOnce, { once: true, passive: true });
 
-  window.oradoSpeakFast = function(text) {
-    if (!("speechSynthesis" in window) || !text) return;
-    window.speechSynthesis.cancel();
-    setTimeout(() => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "id-ID";
-      if (cachedIdVoice) u.voice = cachedIdVoice;
-      u.rate = 1.15;
-      u.pitch = 1.0;
-      window.speechSynthesis.speak(u);
-    }, 15);
-  };
-})();
-</script>
+    function loadLocal() {
+      renderState(localStorage.getItem(STORAGE_KEY));
+    }
 
-<script src="orado_fx.js?v=3"></script>
+    // Tahap 1: Offline / HDMI via localStorage
+    loadLocal();
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === STORAGE_KEY) renderState(ev.newValue);
+    });
+    setInterval(loadLocal, 700);
+
+    // Tahap 2 (siap upgrade): sambungkan Firebase/Supabase di sini untuk sync online real-time
+  </script>
 </body>
 </html>
