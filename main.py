@@ -3255,16 +3255,27 @@ def main(page: ft.Page):
             cards_host.content = ft.Row(expand=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.STRETCH, controls=ordered_cards)
 
         if is_ultra_short_h:
-            card_pad = 5
-            team_sz, roster_sz = 13, 9.5
-            score_sz = 30 if is_open else 46
-            sisa_sz, set_b_sz, c_set_sz = 9, 9.5, 10.5
-            sisa_pad = pad(8, 1, 8, 1)
-            top_bar.padding = pad(6, 3, 6, 3)
-            bottom_deck.padding = pad(6, 3, 6, 3)
+            aurora_backdrop.padding = 4
+            main_board_view.spacing = 4
+            roster_a_lbl.visible = False
+            roster_b_lbl.visible = False
+            card_pad = 4
+            team_sz, roster_sz = 12, 9
+            score_sz = 28 if is_open else 48
+            sisa_sz, set_b_sz, c_set_sz = 8.5, 9, 10
+            sisa_pad = pad(6, 1, 6, 1)
+            top_bar.padding = pad(6, 2, 6, 2)
+            bottom_deck.padding = pad(6, 2, 6, 2)
             balak_center_pill.visible = False
-            prog_a_track.visible = not is_open
-            prog_b_track.visible = not is_open
+            prog_a_track.visible = False
+            prog_b_track.visible = False
+            roster_a_lbl.visible = False
+            roster_b_lbl.visible = False
+        else:
+            aurora_backdrop.padding = 8
+            main_board_view.spacing = 8
+            roster_a_lbl.visible = True
+            roster_b_lbl.visible = True
         elif is_compact_h:
             card_pad = 6
             team_sz, roster_sz = 14, 10
