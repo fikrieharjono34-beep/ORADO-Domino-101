@@ -289,9 +289,12 @@ def main(page: ft.Page):
             return
         batch = list(bridge_queue)
         bridge_queue.clear()
-        page.title = "ORADO_BATCH::" + json.dumps(batch, separators=(",", ":"))
-        if do_update:
-            page.update()
+        try:
+            page.title = "ORADO_BATCH::" + json.dumps(batch, separators=(",", ":"))
+            if do_update:
+                page.update()
+        except Exception:
+            pass
 
     def send_bridge(cmd: str, data: dict, immediate: bool = False):
         bridge_seq["val"] += 1
@@ -2757,8 +2760,23 @@ def main(page: ft.Page):
                     refresh_ui()
                     open_timeout_violation_dialog()
                     continue
-                refresh_ui()
 
+                # Update tombol timer saja (jauh lebih ringan di Pyodide/Flet Web)
+                sec_now = state["timer_sec"]
+                run_timer_txt.value = format_clock(sec_now)
+                if sec_now <= 10:
+                    run_timer_pill.bgcolor = "#DC2626"
+                    run_timer_pill.border = border_all(2, "#FCA5A5")
+                    run_timer_txt.color = "#FFFFFF"
+                else:
+                    run_timer_pill.bgcolor = "#059669"
+                    run_timer_pill.border = border_all(2, "#6EE7B7")
+                    run_timer_txt.color = "#FFFFFF"
+                try:
+                    run_timer_pill.update()
+                except Exception:
+                    refresh_ui()
+                    
     # =========================================================================
     # HEADER
     # =========================================================================
@@ -3517,4 +3535,4 @@ def main(page: ft.Page):
         asyncio.create_task(timer_worker())
 
 
-ft.app(main, assets_dir=".")
+ft.app(main, assets_dir="assets")
