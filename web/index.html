@@ -2,11 +2,30 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
+
+  <!-- Ikon untuk iPhone (Add to Home Screen) & Android/Desktop -->
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ORADO 101" />
+  <meta name="theme-color" content="#0F172A" />
+
   <title>ORADO Domino 101</title>
+
+  <!-- Bersihkan Service Worker lama agar Android & iPhone tidak stuck loading -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        for (var i = 0; i < regs.length; i++) {
+          regs[i].unregister();
+        }
+      });
+    }
+  </script>
 </head>
 <body>
 <script>
@@ -55,6 +74,6 @@
 })();
 </script>
 
-<script src="orado_fx.js?v=2.1"></script>
+<script src="orado_fx.js?v=3"></script>
 </body>
 </html>
