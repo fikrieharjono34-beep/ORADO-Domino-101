@@ -34,11 +34,11 @@ ORADO_PASAL_LIST = [
     ),
     (
         "Pasal 5 — Kemenangan Mutlak APOLLO (Otomatis & Manual)",
-        "Tim yang mencapai 101 poin atau lebih sementara skor lawan masih 0 (nol tanpa perlawanan) otomatis memenangkan 2 set sekaligus (APOLLO), KECUALI jika terjadi pada Ronde 1 (Balak 0-0), kedua tim sudah mendapat poin, atau melalui 7 Balak / Seri 7 Batu (hanya menang 1 set).",
+        "Tim yang mencapai 101 poin atau lebih sementara skor lawan masih 0 otomatis memenangkan 2 set sekaligus (APOLLO), KECUALI pada Ronde 1 (Balak 0-0), kedua tim sudah mendapat poin, atau melalui 7 Balak / Seri 7 Batu.",
     ),
     (
-        "Pasal 6 — Pelanggaran, Pass Palsu & Sanksi Wasit",
-        "Peringatan ringan dicatat wasit. Pelanggaran teknis dikenai penalti +11 atau +25 poin untuk lawan. Pass palsu dikenai +50 poin untuk lawan, pass palsu berat dinyatakan kalah set, dan Walkover (WO) dinyatakan kalah pertandingan. Pelanggaran tidak menggeser posisi balak.",
+        "Pasal 6 — Pelanggaran, Pass Palsu & Sanksi Wasit (Pasal 14)",
+        "2x pelanggaran ringan dalam 1 set = +11 poin ke lawan & 1x pelanggaran berat. Penalti >= 11 poin (+11, +25, +50) dihitung pelanggaran berat. 3x pelanggaran berat = kalah 1 Set. Pass palsu berat = kalah set; Walkover (WO) = kalah pertandingan.",
     ),
     (
         "Pasal 7 — Mode Resmi Turnamen & Pengesahan TTD",
@@ -64,10 +64,6 @@ def main(page: ft.Page):
     page.bgcolor = "#060A12"
 
     state = {
-        "light_foul_a": 0,
-        "light_foul_b": 0,
-        "heavy_foul_a": 0,
-        "heavy_foul_b": 0,
         "ui_profile": "official",
         "match_mode": "2V2",
         "format": "BO3",
@@ -88,6 +84,10 @@ def main(page: ft.Page):
         "set_no": 1,
         "round_no": 1,
         "balak_num": 0,
+        "light_foul_a": 0,
+        "light_foul_b": 0,
+        "heavy_foul_a": 0,
+        "heavy_foul_b": 0,
         "active_team": "A",
         "swap_sides": False,
         "x2_mode": False,
@@ -346,7 +346,7 @@ def main(page: ft.Page):
         if loser_score > 0:
             return False, "Apollo tidak berlaku karena kedua tim sudah mendapat poin."
         return True, ""
-        
+
     def visual_side_for_team(team: str) -> str:
         if team == "A":
             return "right" if state["swap_sides"] else "left"
@@ -425,6 +425,10 @@ def main(page: ft.Page):
             "set_no": state["set_no"],
             "round_no": state["round_no"],
             "balak_num": state["balak_num"],
+            "light_foul_a": state["light_foul_a"],
+            "light_foul_b": state["light_foul_b"],
+            "heavy_foul_a": state["heavy_foul_a"],
+            "heavy_foul_b": state["heavy_foul_b"],
             "active_team": state["active_team"],
             "x2_mode": state["x2_mode"],
             "balak50_mode": state["balak50_mode"],
@@ -682,13 +686,12 @@ def main(page: ft.Page):
         is_auto_apollo = (
             allow_apollo
             and (rnd_chk > 1)
-            and (state["balak_num"] != 0 or rnd_chk > 1)
             and (loser_score == 0)
             and (winner_score >= 101)
             and ("WALKOVER" not in reason_label.upper())
             and ("PASS PALSU BERAT" not in reason_label.upper())
         )
-        
+
         if is_auto_apollo:
             if winner_team == "A":
                 state["sets_a"] = max(state["sets_a"] + 2, 2)
@@ -816,10 +819,6 @@ def main(page: ft.Page):
         refresh_ui()
 
     def _reset_match_state_only():
-        state["light_foul_a"] = 0
-        state["light_foul_b"] = 0
-        state["heavy_foul_a"] = 0
-        state["heavy_foul_b"] = 0
         state["score_a"] = 0
         state["score_b"] = 0
         state["sets_a"] = 0
@@ -1521,7 +1520,12 @@ def main(page: ft.Page):
             btn_ob.bgcolor = "#2563EB" if c == "B" else "#18FFFFFF"
             lbl_ob.color = "#FFFFFF" if c == "B" else "#94A3B8"
             ben_name = state["team_b"] if c == "A" else state["team_a"]
-            benefit_info_lbl.value = f"Poin / kemenangan masuk ke lawan: {ben_name} (balak tidak berubah)"
+            lk = state["light_foul_a"] if c == "A" else state["light_foul_b"]
+            hk = state["heavy_foul_a"] if c == "A" else state["heavy_foul_b"]
+            benefit_info_lbl.value = (
+                f"Poin / kemenangan ke lawan: {ben_name} (balak tetap) • "
+                f"Ringan: {lk}/2 | Berat: {hk}/3"
+            )
             page.update()
 
         btn_oa.on_click = lambda _: set_off("A")
@@ -1536,7 +1540,7 @@ def main(page: ft.Page):
             lk = "light_foul_a" if offender == "A" else "light_foul_b"
             hk = "heavy_foul_a" if offender == "A" else "heavy_foul_b"
 
-            def add_heavy_foul(reason_txt: str):
+            def add_heavy_foul(reason_txt: str) -> bool:
                 state[hk] += 1
                 cnt = state[hk]
                 add_log(f"PELANGGARAN BERAT ({cnt}/3) untuk {off_name} — {reason_txt}")
@@ -1560,7 +1564,7 @@ def main(page: ft.Page):
                 state[lk] += 1
                 if state[lk] >= 2:
                     state[lk] = 0
-                    add_log(f"2x PELANGGARAN RINGAN ({off_name}) -> Penalti +11 poin & +1 Pelanggaran Berat")
+                    add_log(f"2x PELANGGARAN RINGAN ({off_name}) -> +11 poin lawan & +1 Pelanggaran Berat")
                     if not add_heavy_foul("Akumulasi 2x Pelanggaran Ringan"):
                         apply_points(beneficiary, 11, f"2x RINGAN / +11 ({off_name})", ignore_modifiers=True, advance_round=False)
                 else:
@@ -1591,7 +1595,7 @@ def main(page: ft.Page):
                 finish_set(beneficiary, f"WALKOVER ({off_name})", force_match_win=True, allow_apollo=False, advance_balak=False)
                 persist_state()
                 refresh_ui()
-                
+
         def minta_konfirmasi_hukum(jenis: str, label_sanksi: str):
             offender = off_sel["val"]
             off_name = state["team_a"] if offender == "A" else state["team_b"]
@@ -1639,10 +1643,10 @@ def main(page: ft.Page):
                 [
                     ft.Row([btn_oa, btn_ob], spacing=6),
                     benefit_info_lbl,
-                    penalty_card("Peringatan Ringan", "Teguran lisan wasit (tanpa poin)", "#F59E0B", "ringan"),
-                    penalty_card("Penalti +11 Poin ke Lawan", "Pelanggaran teknis ringan", "#FB923C", "p11"),
-                    penalty_card("Penalti +25 Poin ke Lawan", "Pelanggaran teknis sedang", "#FB923C", "p25"),
-                    penalty_card("Pass Palsu (+50 Poin ke Lawan)", "Kesalahan pass palsu", "#F97316", "pass50"),
+                    penalty_card("Peringatan Ringan", "2x ringan = +11 lawan & 1x pelanggaran berat", "#F59E0B", "ringan"),
+                    penalty_card("Penalti +11 Poin ke Lawan", "Pelanggaran berat (+1/3 akumulasi set)", "#FB923C", "p11"),
+                    penalty_card("Penalti +25 Poin ke Lawan", "Pelanggaran berat (+1/3 akumulasi set)", "#FB923C", "p25"),
+                    penalty_card("Pass Palsu (+50 Poin ke Lawan)", "Pelanggaran berat (+1/3 akumulasi set)", "#F97316", "pass50"),
                     penalty_card("Pass Palsu Berat (Kalah Set)", "Langsung kalah set berjalan", "#EF4444", "pass_set"),
                     penalty_card("Walkover / Diskualifikasi (Kalah Laga)", "Langsung kalah pertandingan", "#DC2626", "wo"),
                 ],
@@ -1814,7 +1818,6 @@ def main(page: ft.Page):
             height=38,
         )
 
-        # Poin 3: Tombol Penonton & Siang/Malam di dalam Menu
         is_spec_now = state.get("spectator_mode", False)
         quick_spec_btn, _, _ = make_btn(
             "Keluar Mode Penonton" if is_spec_now else "Mode Penonton",
@@ -2058,6 +2061,9 @@ def main(page: ft.Page):
         )
 
         def set_agree(val: str):
+            if not state["match_over"]:
+                show_snack("Akses TTD terkunci selama pertandingan masih berjalan.")
+                return
             agree_sel["val"] = val
             is_ok = val == "SETUJU"
             is_no = val == "TIDAK SETUJU"
@@ -2077,6 +2083,7 @@ def main(page: ft.Page):
         agree_box = ft.Column(
             spacing=5,
             tight=True,
+            visible=False,
             controls=[
                 ft.Text("Apakah setuju dengan hasil pertandingan ini?", size=10.5, color="#CBD5E1"),
                 ft.Row(spacing=6, controls=[btn_setuju, btn_tidak]),
@@ -2275,6 +2282,7 @@ def main(page: ft.Page):
         )
         sig_widgets[role_key] = {
             "card": card,
+            "agree_box": agree_box,
             "pad_frame": pad_frame,
             "name_lbl": name_lbl,
             "status_badge": status_badge,
@@ -2289,7 +2297,6 @@ def main(page: ft.Page):
             "btn_sign_txt": btn_sign_txt,
             "btn_sign_ico": btn_sign_ico,
             "accent_hex": accent_hex,
-            "agree_box": agree_box
         }
         return card
 
@@ -2381,9 +2388,9 @@ def main(page: ft.Page):
             dec = state[f"{rk}_dec"]
             ts_val = state[f"{rk}_ts"]
             w["name_lbl"].value = title_str
-            w["lock_overlay"].visible = locked
             w["agree_box"].visible = not locked
             w["agree_box"].disabled = locked
+            w["lock_overlay"].visible = locked
             w["pad_frame"].bgcolor = "#0B1120" if locked else "#FFFFFF"
             if locked:
                 w["status_badge_txt"].value = "TERKUNCI"
@@ -2753,7 +2760,7 @@ def main(page: ft.Page):
                 refresh_ui()
 
     # =========================================================================
-    # HEADER: BERSIH & RINGKAS (HP LANDSCAPE READY)
+    # HEADER
     # =========================================================================
     domino_left_box, domino_left_dots = make_domino_half(dot_size=5, cell_size=23)
     domino_right_box, domino_right_dots = make_domino_half(dot_size=5, cell_size=23)
@@ -2863,7 +2870,7 @@ def main(page: ft.Page):
     top_bar = ft.Container(padding=pad(12, 8, 12, 8), border_radius=16, bgcolor="#B80B111E", border=border_all(1, "#33FFFFFF"))
 
     # =========================================================================
-    # PAPAN SKOR 50/50 (MERAH VS BIRU)
+    # PAPAN SKOR 50/50
     # =========================================================================
     set_badge_a_txt = ft.Text("SET 0", size=13, weight=ft.FontWeight.W_900, color="#FFFFFF")
     set_badge_b_txt = ft.Text("SET 0", size=13, weight=ft.FontWeight.W_900, color="#FFFFFF")
@@ -3173,55 +3180,6 @@ def main(page: ft.Page):
         is_bottom_stacked = (pw < 600) and not is_compact_h
         is_open = state["capsule_open"]
 
-        if is_ultra_short_h:
-            card_pad = 5
-            team_sz, roster_sz = 13, 9.5
-            score_sz = 30 if is_open else 46
-            sisa_sz, set_b_sz, c_set_sz = 9, 9.5, 10.5
-            sisa_pad = pad(8, 1, 8, 1)
-            top_bar.padding = pad(6, 3, 6, 3)
-            bottom_deck.padding = pad(6, 3, 6, 3)
-            balak_center_pill.visible = False
-            prog_a_track.visible = not is_open
-            prog_b_track.visible = not is_open
-        elif is_compact_h:
-            card_pad = 6
-            team_sz, roster_sz = 14, 10
-            score_sz = 38 if is_open else 56
-            sisa_sz, set_b_sz, c_set_sz = 9.5, 10, 11
-            sisa_pad = pad(10, 2, 10, 2)
-            top_bar.padding = pad(8, 4, 8, 4)
-            bottom_deck.padding = pad(8, 4, 8, 4)
-            balak_center_pill.visible = not is_open
-            prog_a_track.visible = True
-            prog_b_track.visible = True
-        elif pw >= 1200 and ph >= 650:
-            card_pad = 12 if is_open else 18
-            team_sz = 22 if is_open else 28
-            roster_sz = 12 if is_open else 14
-            score_sz = 82 if is_open else 165
-            sisa_sz = 11.5 if is_open else 14
-            set_b_sz, c_set_sz = 14, 17
-            sisa_pad = pad(16, 4, 16, 4) if is_open else pad(22, 7, 22, 7)
-            top_bar.padding = pad(12, 8, 12, 8)
-            bottom_deck.padding = pad(12, 9, 12, 9)
-            balak_center_pill.visible = True
-            prog_a_track.visible = True
-            prog_b_track.visible = True
-        else:
-            card_pad = 10 if is_open else 14
-            team_sz = 20 if is_open else 24
-            roster_sz = 11 if is_open else 13
-            score_sz = 68 if is_open else 135
-            sisa_sz = 11 if is_open else 13
-            set_b_sz, c_set_sz = 13, 15
-            sisa_pad = pad(14, 3, 14, 3) if is_open else pad(18, 6, 18, 6)
-            top_bar.padding = pad(12, 8, 12, 8)
-            bottom_deck.padding = pad(12, 9, 12, 9)
-            balak_center_pill.visible = True
-            prog_a_track.visible = True
-            prog_b_track.visible = True
-            
         ordered_cards = [panel_b, panel_a] if state["swap_sides"] else [panel_a, panel_b]
         swap_pill.visible = True
 
@@ -3278,7 +3236,18 @@ def main(page: ft.Page):
             layout_cache["key"] = layout_key
             cards_host.content = ft.Row(expand=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.STRETCH, controls=ordered_cards)
 
-        if is_compact_h:
+        if is_ultra_short_h:
+            card_pad = 5
+            team_sz, roster_sz = 13, 9.5
+            score_sz = 30 if is_open else 46
+            sisa_sz, set_b_sz, c_set_sz = 9, 9.5, 10.5
+            sisa_pad = pad(8, 1, 8, 1)
+            top_bar.padding = pad(6, 3, 6, 3)
+            bottom_deck.padding = pad(6, 3, 6, 3)
+            balak_center_pill.visible = False
+            prog_a_track.visible = not is_open
+            prog_b_track.visible = not is_open
+        elif is_compact_h:
             card_pad = 6
             team_sz, roster_sz = 14, 10
             score_sz = 38 if is_open else 56
@@ -3287,6 +3256,8 @@ def main(page: ft.Page):
             top_bar.padding = pad(8, 4, 8, 4)
             bottom_deck.padding = pad(8, 4, 8, 4)
             balak_center_pill.visible = not is_open
+            prog_a_track.visible = True
+            prog_b_track.visible = True
         elif pw >= 1200 and ph >= 650:
             card_pad = 12 if is_open else 18
             team_sz = 22 if is_open else 28
@@ -3298,6 +3269,8 @@ def main(page: ft.Page):
             top_bar.padding = pad(12, 8, 12, 8)
             bottom_deck.padding = pad(12, 9, 12, 9)
             balak_center_pill.visible = True
+            prog_a_track.visible = True
+            prog_b_track.visible = True
         else:
             card_pad = 10 if is_open else 14
             team_sz = 20 if is_open else 24
@@ -3309,6 +3282,8 @@ def main(page: ft.Page):
             top_bar.padding = pad(12, 8, 12, 8)
             bottom_deck.padding = pad(12, 9, 12, 9)
             balak_center_pill.visible = True
+            prog_a_track.visible = True
+            prog_b_track.visible = True
 
         card_a.padding = card_pad
         card_b.padding = card_pad
