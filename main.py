@@ -3266,7 +3266,7 @@ def main(page: ft.Page):
             sisa_pad = pad(8, 2, 8, 2)
             top_bar.padding = pad(6, 2, 6, 2)
             bottom_deck.padding = pad(6, 2, 6, 2)
-            balak_center_pill.visible = False
+            balak_center_pill.visible = not is_open
             prog_a_track.visible = False
             prog_b_track.visible = False
             card_a.content.alignment = ft.MainAxisAlignment.CENTER
