@@ -2,6 +2,8 @@
 <html lang="id">
 <head>
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="theme-color" content="#0b1020" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ORADO Domino 101 — Videotron Display</title>
@@ -269,6 +271,20 @@
     setInterval(loadLocal, 700);
 
     // Tahap 2 (siap upgrade): sambungkan Firebase/Supabase di sini untuk sync online real-time
-  </script>
+ <script>
+  function lockLandscape() {
+    const el = document.documentElement;
+    if (el.requestFullscreen) {
+      el.requestFullscreen().then(() => {
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock("landscape").catch(() => {});
+        }
+      }).catch(() => {});
+    } else if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock("landscape").catch(() => {});
+    }
+  }
+  document.addEventListener("pointerdown", lockLandscape, { once: true });
+</script>
 </body>
 </html>
