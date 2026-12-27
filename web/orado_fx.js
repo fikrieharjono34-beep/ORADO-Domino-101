@@ -2,6 +2,20 @@
   if (window.__oradoEngineInitialized) return;
   window.__oradoEngineInitialized = true;
 
+  // Guard: redam error async flet_js.send saat worker Pyodide belum siap
+  window.addEventListener("unhandledrejection", function (ev) {
+    var msg = ev && ev.reason ? String(ev.reason.message || ev.reason) : "";
+    if (msg.indexOf("flet_js") !== -1) {
+      ev.preventDefault();
+    }
+  });
+  window.addEventListener("error", function (ev) {
+    var msg = ev && ev.message ? String(ev.message) : "";
+    if (msg.indexOf("flet_js") !== -1) {
+      ev.preventDefault();
+    }
+  });
+
   var BASE_TITLE = "ORADO Domino 101";
   var STORAGE_KEY = "ORADO_DOMINO_101_AUTOSAVE_V1";
   var state = {
@@ -680,7 +694,7 @@
   if (titleEl && typeof MutationObserver !== "undefined") {
     new MutationObserver(checkTitleCommand).observe(titleEl, { childList: true, characterData: true, subtree: true });
   }
-  setInterval(checkTitleCommand, 50);
+  setInterval(checkTitleCommand, 120);
 
   if ("speechSynthesis" in window) {
     window.speechSynthesis.onvoiceschanged = function () {
