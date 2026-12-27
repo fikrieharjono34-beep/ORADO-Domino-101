@@ -3269,11 +3269,6 @@ def main(page: ft.Page):
             prog_b_track.visible = False
             roster_a_lbl.visible = False
             roster_b_lbl.visible = False
-        else:
-            aurora_backdrop.padding = 8
-            main_board_view.spacing = 8
-            roster_a_lbl.visible = True
-            roster_b_lbl.visible = True
         elif is_compact_h:
             card_pad = 6
             team_sz, roster_sz = 14, 10
@@ -3311,6 +3306,11 @@ def main(page: ft.Page):
             balak_center_pill.visible = True
             prog_a_track.visible = True
             prog_b_track.visible = True
+        else:
+            aurora_backdrop.padding = 8
+            main_board_view.spacing = 8
+            roster_a_lbl.visible = True
+            roster_b_lbl.visible = True
 
         card_a.padding = card_pad
         card_b.padding = card_pad
