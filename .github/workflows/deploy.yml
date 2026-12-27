@@ -41,6 +41,18 @@ jobs:
             --app-name "ORADO Domino 101" \
             --app-short-name "ORADO 101" \
             --app-description "Papan Skor Resmi ORADO Domino 101"
+          
+      - name: Unlock orientation in manifest.json
+        run: |
+          python -c '
+          import json
+          from pathlib import Path
+          p = Path("dist/manifest.json")
+          if p.exists():
+              m = json.loads(p.read_text(encoding="utf-8"))
+              m["orientation"] = "any"
+              p.write_text(json.dumps(m, indent=2), encoding="utf-8")
+          '
 
       - name: Install ORADO FX bridge & replace ALL Flet icons + 200px splash logo
         env:
