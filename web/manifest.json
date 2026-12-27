@@ -1,0 +1,9 @@
+{
+  "name": "ORADO Domino 101",
+  "short_name": "ORADO 101",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020"
+}
