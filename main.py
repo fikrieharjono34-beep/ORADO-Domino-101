@@ -3254,9 +3254,12 @@ def main(page: ft.Page):
             layout_cache["key"] = layout_key
             cards_host.content = ft.Row(expand=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.STRETCH, controls=ordered_cards)
 
+        aurora_backdrop.padding = 2 if is_ultra_short_h else 8
+        main_board_view.spacing = 2 if is_ultra_short_h else 8
+        roster_a_lbl.visible = not is_ultra_short_h
+        roster_b_lbl.visible = not is_ultra_short_h
+
         if is_ultra_short_h:
-            aurora_backdrop.padding = 2
-            main_board_view.spacing = 2
             card_pad = 4
             team_sz, roster_sz = 13, 9
             score_sz = 34 if is_open else 64
@@ -3267,8 +3270,16 @@ def main(page: ft.Page):
             balak_center_pill.visible = False
             prog_a_track.visible = False
             prog_b_track.visible = False
-            roster_a_lbl.visible = False
-            roster_b_lbl.visible = False
+            capsule_drawer.padding = pad(0, 4, 0, 2)
+            capsule_drawer.content.spacing = 4
+            capsule_row_quick.spacing = 5
+            capsule_row_units.spacing = 4
+            capsule_row_units_top.spacing = 4
+            capsule_row_units_bot.spacing = 4
+            for qb, _ in quick_pt_ctrls:
+                qb.height = 30
+            for mb, _ in manual_1_13_ctrls:
+                mb.height = 26
         elif is_compact_h:
             card_pad = 6
             team_sz, roster_sz = 14, 10
@@ -3280,6 +3291,16 @@ def main(page: ft.Page):
             balak_center_pill.visible = not is_open
             prog_a_track.visible = True
             prog_b_track.visible = True
+            capsule_drawer.padding = pad(0, 6, 0, 2)
+            capsule_drawer.content.spacing = 6
+            capsule_row_quick.spacing = 6
+            capsule_row_units.spacing = 5
+            capsule_row_units_top.spacing = 5
+            capsule_row_units_bot.spacing = 5
+            for qb, _ in quick_pt_ctrls:
+                qb.height = 36
+            for mb, _ in manual_1_13_ctrls:
+                mb.height = 30
         elif pw >= 1200 and ph >= 650:
             card_pad = 12 if is_open else 18
             team_sz = 22 if is_open else 28
@@ -3293,6 +3314,16 @@ def main(page: ft.Page):
             balak_center_pill.visible = True
             prog_a_track.visible = True
             prog_b_track.visible = True
+            capsule_drawer.padding = pad(0, 8, 0, 2)
+            capsule_drawer.content.spacing = 9
+            capsule_row_quick.spacing = 8
+            capsule_row_units.spacing = 6
+            capsule_row_units_top.spacing = 6
+            capsule_row_units_bot.spacing = 6
+            for qb, _ in quick_pt_ctrls:
+                qb.height = 42
+            for mb, _ in manual_1_13_ctrls:
+                mb.height = 34
         else:
             card_pad = 10 if is_open else 14
             team_sz = 20 if is_open else 24
@@ -3306,11 +3337,17 @@ def main(page: ft.Page):
             balak_center_pill.visible = True
             prog_a_track.visible = True
             prog_b_track.visible = True
-            aurora_backdrop.padding = 8
-            main_board_view.spacing = 8
-            roster_a_lbl.visible = True
-            roster_b_lbl.visible = True
-
+            capsule_drawer.padding = pad(0, 8, 0, 2)
+            capsule_drawer.content.spacing = 9
+            capsule_row_quick.spacing = 8
+            capsule_row_units.spacing = 6
+            capsule_row_units_top.spacing = 6
+            capsule_row_units_bot.spacing = 6
+            for qb, _ in quick_pt_ctrls:
+                qb.height = 42
+            for mb, _ in manual_1_13_ctrls:
+                mb.height = 34
+                
         card_a.padding = card_pad
         card_b.padding = card_pad
         team_a_lbl.size = team_sz
