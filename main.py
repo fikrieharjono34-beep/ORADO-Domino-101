@@ -3166,12 +3166,62 @@ def main(page: ft.Page):
         pw = getattr(page, "width", None) or 1024
         ph = getattr(page, "height", None) or 768
 
-        is_compact_h = ph < 500
+        is_ultra_short_h = ph < 430
+        is_compact_h = ph < 540
         is_narrow_w = pw < 860
         is_top_stacked = (pw < 1000) and not is_compact_h
         is_bottom_stacked = (pw < 600) and not is_compact_h
         is_open = state["capsule_open"]
 
+        if is_ultra_short_h:
+            card_pad = 5
+            team_sz, roster_sz = 13, 9.5
+            score_sz = 30 if is_open else 46
+            sisa_sz, set_b_sz, c_set_sz = 9, 9.5, 10.5
+            sisa_pad = pad(8, 1, 8, 1)
+            top_bar.padding = pad(6, 3, 6, 3)
+            bottom_deck.padding = pad(6, 3, 6, 3)
+            balak_center_pill.visible = False
+            prog_a_track.visible = not is_open
+            prog_b_track.visible = not is_open
+        elif is_compact_h:
+            card_pad = 6
+            team_sz, roster_sz = 14, 10
+            score_sz = 38 if is_open else 56
+            sisa_sz, set_b_sz, c_set_sz = 9.5, 10, 11
+            sisa_pad = pad(10, 2, 10, 2)
+            top_bar.padding = pad(8, 4, 8, 4)
+            bottom_deck.padding = pad(8, 4, 8, 4)
+            balak_center_pill.visible = not is_open
+            prog_a_track.visible = True
+            prog_b_track.visible = True
+        elif pw >= 1200 and ph >= 650:
+            card_pad = 12 if is_open else 18
+            team_sz = 22 if is_open else 28
+            roster_sz = 12 if is_open else 14
+            score_sz = 82 if is_open else 165
+            sisa_sz = 11.5 if is_open else 14
+            set_b_sz, c_set_sz = 14, 17
+            sisa_pad = pad(16, 4, 16, 4) if is_open else pad(22, 7, 22, 7)
+            top_bar.padding = pad(12, 8, 12, 8)
+            bottom_deck.padding = pad(12, 9, 12, 9)
+            balak_center_pill.visible = True
+            prog_a_track.visible = True
+            prog_b_track.visible = True
+        else:
+            card_pad = 10 if is_open else 14
+            team_sz = 20 if is_open else 24
+            roster_sz = 11 if is_open else 13
+            score_sz = 68 if is_open else 135
+            sisa_sz = 11 if is_open else 13
+            set_b_sz, c_set_sz = 13, 15
+            sisa_pad = pad(14, 3, 14, 3) if is_open else pad(18, 6, 18, 6)
+            top_bar.padding = pad(12, 8, 12, 8)
+            bottom_deck.padding = pad(12, 9, 12, 9)
+            balak_center_pill.visible = True
+            prog_a_track.visible = True
+            prog_b_track.visible = True
+            
         ordered_cards = [panel_b, panel_a] if state["swap_sides"] else [panel_a, panel_b]
         swap_pill.visible = True
 
